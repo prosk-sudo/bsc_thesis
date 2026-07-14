@@ -1,0 +1,51 @@
+\chapter{Conclusion} \label{cha:conclusion}
+
+This chapter summarises the outcomes of the project, reflects on the challenges encountered, and addresses what could be done in the future.
+
+\section{Summary} \label{sec:conclusion:summary}
+
+This project successfully migrated the DOMtutor ecosystem from DOMjudge v7 to DOMjudge v9. Each repository from the original \code{DOMtutor} GitHub organisation was forked into a new \code{DOMtutor-v9} organisation, migrated independently, and a pull request was opened back into the original organisation to contribute the changes upstream. The migration encompasses the deployment infrastructure, documentation, problemtools integration and the pyjudge library.
+
+The deployment infrastructure was updated by adopting the official DOMjudge v9 images for the local development environment, upgrading MariaDB from 10.8 to 11.8, and adding the \code{innodb\_snapshot\_isolation=OFF} configuration required by DOMjudge v9's event processing. Container names were suffixed with \code{\_v9} and a Compose project name was added, enabling side-by-side operation with the original DOMtutor on the same Docker host.
+
+The pyjudge library required extensive modifications to accommodate the DOMjudge v9 database schema. The migration revealed numerous incompatibilities across three broad categories: column renames and removals (e.g., \code{rank} to \code{ranknumber}, \code{comments} to \code{internalcomments}, removal of \code{judgehost} from \code{submission}), structural changes (the executable storage restructuring from ZIP blobs to a normalised immutable content-addressed system, the separation of problem statement content into a dedicated table), and new requirements (the \code{types} field on problems, \code{NOT NULL} constraint on \code{lazy\_eval\_results}, mandatory \code{externalid} on teams and categories, and the task-based judging pipeline). In total, a net change of 257 lines across 4 files.
+
+The problemtools integration required adaptation to several API changes in the upstream library, including a new constructor signature for \code{Problem}, the replacement of \code{default\_args()} with \code{Context} objects, the rename of \code{input\_format\_validators} to \code{input\_validators}, a new requirement to call \code{load()} explicitly, and a changed calling convention for PDF generation.
+
+Testing was conducted by first establishing a working DOMtutor v7 baseline, then iteratively exercising each pyjudge workflow against DOMjudge v9, fixing errors as they arose. All core workflows (settings upload, user and team management, problem upload, contest configuration, and submission creation with the judging pipeline) were confirmed to function correctly.
+
+\section{Challenges} \label{sec:conclusion:challenges}
+
+Several challenges arose during the migration:
+
+\begin{enumerate}
+  \item \key{Iterative error discovery:} The most time-consuming aspect of the migration was the iterative nature of schema incompatibility discovery. Because pyjudge uses raw SQL rather than an ORM or API, there was no way to statically verify query compatibility. Each incompatibility was discovered at runtime: run a command, hit an error, diagnose it, patch the code, re-run. The contest upload workflow alone produced 15 distinct errors that had to be resolved sequentially, each requiring understanding of both the old and new schema.
+
+  \item \key{Cgroup compatibility:} The host machine (Ubuntu 24.04) does not support cgroup v1 at all, which the DOMjudge v7 Judgehost requires. The workaround was to run the v7 Docker environment inside a VirtualBox VM running Ubuntu 22.04, with cgroup v1 re-enabled via GRUB parameters. This introduced a significant performance overhead compared to running Docker natively.
+
+  \item \key{Immutable executable hash algorithm:} The executable storage restructuring required replicating the exact hash computation algorithm used by DOMjudge's PHP code. The combined hash is computed by concatenating each file's MD5 hash, filename, and is\_executable flag (as strings), sorting by filename, and then computing the MD5 of the result. Getting this algorithm wrong would cause DOMjudge to treat every executable as new on each upload.
+
+  \item \key{Problemtools API changes:} The upstream Kattis problemtools library changed its Python API between versions without a migration guide. Constructor signatures, verification method interfaces, and PDF generation calling conventions all changed, requiring direct source code reading to understand the new expected interfaces.
+
+  \item \key{Undocumented judging pipeline:} DOMjudge v9's shift from automatic submission pickup to a task-based judging architecture was the most architecturally significant change, but it was not documented from the perspective of external tools that insert submissions directly into the database. Understanding the required records (\code{judging}, \code{judgetask}, \code{judging\_run}, \code{queuetask}) and their expected JSON configuration format required studying the DOMjudge PHP entity classes and controller code.
+\end{enumerate}
+
+\section{Future Work} \label{sec:conclusion:future}
+
+Several areas for future work emerge from this project:
+
+\begin{enumerate}
+  \item \key{Problem format migration script:} The Kattis problem package format has evolved from its legacy version to the 2023-07-draft specification. A script that automatically migrates \code{problem.yaml} files from the legacy format to the new specification would save manual effort when updating existing problem repositories. A near-complete version of such a script was developed during this project but was not finalised.
+
+  \item \key{Custom Docker images:} The migration used the official DOMjudge images to get DOMtutor-v9 working in the local development environment, but the production deployment still uses the original \code{incaseoftrouble} images. Building updated custom Docker images for DOMtutor-v9, or fully migrating the production configuration to the official images, would complete the deployment modernisation.
+
+  \item \key{SQLAlchemy ORM migration:} Currently, pyjudge interacts with the DOMjudge database through ad-hoc raw SQL queries. This tight coupling to the database schema is what made this migration so labour-intensive: every column rename or table restructuring required manually finding and updating the affected queries. Migrating pyjudge's data access layer to an ORM such as SQLAlchemy\footnote{\url{https://docs.sqlalchemy.org/en/21/orm/index.html}} would isolate the code from the need to understand the underlying SQL schema directly~\citep{ireland2009orm}, making schema changes easier to accommodate and reducing the risk of runtime SQL errors.
+
+  \item \key{Utility repository expansion:} The \code{util} repository currently provides only a basic monitoring and notification watcher. Extending it with features such as submission analytics, automated contest health checks, or integration with notification platforms would make DOMtutor more useful as an educational tool.
+
+  \item \key{Automated testing:} Developing an automated test suite that spins up a DOMjudge v9 environment in Docker, executes all pyjudge workflows, and validates the resulting database state would significantly reduce the effort required for future upgrades. Such a test suite could be integrated into a continuous integration pipeline and would catch schema-related regressions automatically.
+\end{enumerate}
+
+In conclusion, the migration of DOMtutor to DOMjudge v9 has been completed successfully, providing Lancaster University Leipzig with an updated, maintainable, and well-documented tooling ecosystem for running programming exercises on the latest version of DOMjudge. The fork-based migration strategy ensures that both the original and updated versions remain available, and the incremental approach taken during the migration provides a template for future version upgrades.
+
+On a personal note, this project was genuinely exciting to work on. Although it is easy to get overwhelmed by the scale of DOMtutor, understanding the entire forest from analysing each tree in turn was the most satisfying part of the work. It is the kind of hands-on problem-solving that made each fix feel like progress rather than routine. I would be glad to contribute to the remaining repositories in the future, extending the same modernisation effort to components such as the fuzzer, the utility tools, and the packaging scripts as they mature and as new DOMjudge releases introduce further changes.

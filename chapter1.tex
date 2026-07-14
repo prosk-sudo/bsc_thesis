@@ -1,0 +1,36 @@
+\chapter{Introduction} \label{cha:intro}
+
+``A main focus in computing education research, outside the phenomenographic tradition, has been on practice as means for learning both theory and practice''~\citep{EckerdalBerglundThune24}. Having students solve programming challenges/problems is undoubtedly one of the most straightforward and effective ways to teach them algorithmic topics in Computer Science. To allow students to actively submit and verify their programming logic, a reliable coding workspace is required. As surveyed by \citet{wasik2018survey}, DOMjudge is one of the most widely used open-source platforms for running programming contests, including the International Collegiate Programming Contest (ICPC). It serves as a suitable platform for this purpose and is actively adopted as a teaching tool by Dr.\ Tobias Meggendorfer at Lancaster University Leipzig. DOMjudge automates judging: it receives code submissions, compiles, runs, and compares them against the desired outputs to tell the contestant whether their program is correct or not. This offers students a productive environment in which to bridge the distance between abstract theory and practical application. Beyond the benefit to students, automated judging also significantly reduces the administrative burden on instructors~\citep{iffath2021online}.
+
+To adapt DOMjudge as an educational resource, not only for providing students exercises but also for preparing lectures, a set of automation scripts known as DOMtutor was developed. DOMtutor sits on top of DOMjudge and handles various tasks: managing collections of programming problems, uploading custom contest configurations, creating users and groups, sending notifications via Slack or Telegram when events occur, such as new clarification requests or submissions, and more. If DOMtutor did not exist, all of this would have to be done manually by interacting with the web interface or by writing directly to the database, which is tedious.
+
+However, the original DOMtutor was built for DOMjudge v7.3.5, which has since been superseded by DOMjudge v9.0.0 (released 5 October 2025). The 16 releases between these two versions introduced many breaking changes, such as introducing immutable executables and handling judgment differently. \citet{raemaekers2017semver} find that around one third of all software releases introduce at least one breaking change, making such incompatibilities an expected consequence of major version upgrades. Consequently, the current DOMtutor scripts no longer work out of the box with the new version and need to be updated.
+
+This project addresses migrating the DOMtutor ecosystem from DOMjudge v7 to DOMjudge v9. The migration encompasses relevant repositories, including deployment for Docker, pyjudge for interacting with the DOMjudge database, documentation for setup guides and usage instructions, and problemtools for problem verification and PDF generation.
+
+
+\section{Aims} \label{sec:intro:aims}
+
+The primary aim of this project is to make DOMtutor fully functional with DOMjudge v9. The project specifically aims to:
+
+\begin{enumerate}
+  \item Set up a local development environment with both DOMjudge v7 and v9 running side by side using Docker, enabling direct comparison and iterative debugging throughout the migration.
+  \item Adapt the pyjudge library's SQL queries and data models to match DOMjudge v9's database schema, ensuring all core workflows (uploading settings, problems, and contests) complete without errors.
+  \item Update the problemtools integration to accommodate the API changes in the newer version of the problemtools library, so that problem verification and PDF generation continue to work.
+  \item Ensure that submissions uploaded are correctly judged by the Judgehost(s), which may require adapting to changes in how DOMjudge triggers and processes judgments in v9.
+\end{enumerate}
+
+
+\section{Topic Coverage} \label{sec:intro:topic_coverage}
+
+The remainder of this report is organised as follows.
+
+Chapter~\ref{cha:background} provides an overview of the main technologies that compose DOMtutor. Understanding the architectures and designs of each component is essential for getting the project scope correct in mind and making the migration easier.
+
+Chapter~\ref{cha:design} describes the design decisions that guided the migration. This included choosing which tools and approaches to use, and balancing the temptation to refactor and improve beyond what was strictly necessary against the risk of breaking what already worked.
+
+Chapter~\ref{cha:implementation} covers the development environment setup and the concrete changes made to each component of the DOMtutor ecosystem during the migration to DOMjudge v9. The implementation followed the incremental strategy outlined in Chapter~\ref{cha:design}.
+
+Chapter~\ref{cha:testing} describes the testing strategy used to verify that the migrated v9 ecosystem functions correctly. Because pyjudge writes directly to the database rather than through a versioned API, its correctness can only be verified against a running DOMjudge instance. Testing is focused on end-to-end verification of the complete workflows rather than on unit tests, with results verified manually through the DOMjudge web interface.
+
+Chapter~\ref{cha:conclusion} summarises the project outcomes, discusses the challenges encountered, and talks about potential directions for future research.

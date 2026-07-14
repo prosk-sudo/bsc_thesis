@@ -1,0 +1,137 @@
+\chapter{Background Research} \label{cha:background}
+
+This chapter provides an overview of the major technologies involved in the DOMtutor ecosystem. Understanding the architecture and design of these technologies helps determine the scope of the project and therefore enable a smoother migration process.
+
+
+\section{Docker} \label{sec:background:docker}
+
+Docker is a virtualisation technology that enables applications to run in separate, self-contained environments referred to as \term{containers}~\citep{merkel2014docker}. The official documentation states that ``a Docker container image is a lightweight, standalone, executable package of software that includes everything needed to run an application: code, runtime, system tools, system libraries, and settings''\footnote{\url{https://www.docker.com/resources/what-container/}}. As a result of the design of Docker, a container will run identically on any machine, just as virtual machines (VMs) do. Unlike VMs, however, a container shares the same operating system kernel as the host system while isolating only the application. Therefore, compared to VMs, Docker is far more efficient and uses fewer resources~\citep{bentaleb2022containerization}.
+
+\subsection{Core Concepts} \label{sec:background:docker:concepts}
+
+A \term{Docker image} is essentially a template that builds a \term{container}, and includes all of the files, binaries, libraries and configurations needed to generate the container. A Docker image is created from a \code{Dockerfile}, which is a text file containing commands such as which base image to use and which packages to install. Once generated, images may be saved and shared on platforms such as Docker Hub. Examples of Docker images include the custom DOMjudge images under the namespace \code{incaseoftrouble}, used by the original DOMtutor.
+
+A \term{Docker container} is a running instance of a Docker image. Containers operate independently of one another, each having their own process space, file system and network interface. This independence makes certain that no containers affect the operation of another container or of the host system. Data within a container is generally ephemeral and is lost upon removal of the container. However, Docker does provide \term{volumes}, which are external storage areas that persist even after a container is restarted.
+
+\term{Docker Compose} is a utility that aids in managing multi-container applications. Modern applications are usually composed of multiple containers, and Docker Compose streamlines the application management by using a single YAML file named \code{docker-compose.yml} that describes which services (containers) to start, the image each service is based on, and how those services interact. Running \code{docker compose up} will initiate all services described in the \code{docker-compose.yml}. Docker Compose creates a private network that is exclusive to containers, allowing for inter-container communication through container names and eliminating the requirement for configuring networks manually.
+
+\subsection{Docker in DOMjudge Deployments} \label{sec:background:docker:domjudge}
+
+DOMjudge supports official Docker images for its components, making Docker a natural choice for installing and running DOMjudge. A common DOMjudge deployment using Docker Compose defines three services: a DOMserver container that exposes the web interface, one or more Judgehost containers that verify the submissions, and a MariaDB (MySQL) database\footnote{\url{https://www.domjudge.org/snapshot/manual/install-domserver.html}} container that is the centralised data store for the DOMserver to read from and write to. These services communicate with each other over a common Docker bridge network.
+
+As illustrated below, executing \code{docker compose up -d} for the original DOMtutor creates the three images specified in the \code{docker-compose.yml}, creates the necessary network and volume, and then starts all three containers.
+
+\begin{minted}[breaklines]{zsh}
+  ➜  local git:(master) ✗ docker compose up -d
+  WARN[0000] /home/prosk/repos/DOMtutor-v7/deployment/docker/local/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion
+  [+] up 33/33
+   ✔ Image mariadb:10.8                       Pulled                        49.2ss
+   ✔ Image incaseoftrouble/domtutor_domserver Pulled                        52.4ss
+   ✔ Image incaseoftrouble/domtutor_judgehost Pulled                        171.0s
+   ✔ Network v7_domjudge                      Created                       0.1s
+   ✔ Volume v7_mariadb_data                   Created                       0.0s
+   ✔ Container domjudge_mariadb_v7            Started                       1.4s
+   ✔ Container domjudge_v7                    Started                       0.9s
+   ✔ Container judgehost_v7                   Started                       1.2s
+\end{minted}
+
+
+\section{DOMjudge} \label{sec:background:domjudge}
+
+DOMjudge is a fully automated judging system for running programming contests~\citep{wasik2018survey}. It provides not only a web interface where contestants can submit solutions to algorithmic problems, but also a backend that automatically compiles, executes, and compares the solution against the pre-defined test cases.
+
+\subsection{Architecture} \label{sec:background:domjudge:architecture}
+
+In this section we examine the client-server architecture of DOMjudge. We describe the roles of DOMjudge's three primary components: the DOMserver, the Judgehost, and the database.
+
+The DOMserver is the core component that manages all aspects of DOMjudge, functioning as the brain of the operation. It exposes the web interface through which contestants can browse problems, submit solutions, and view the scoreboard, while juries can configure contests and manage users. The DOMserver is written in PHP and exposes a REST API\footnote{\url{https://www.domjudge.org/demoweb/api/doc}} for programmatic access.
+
+The Judgehost functions similarly to the muscles of the system; it performs the actual grading of submissions. When the DOMserver queues submissions for processing, the Judgehost picks it up, compiles it, runs it against each test case, and returns a verdict. The verdict is categorised as follows: \vCorrect{\code{CORRECT}}, \vWrong{\code{WRONG-ANSWER}}, \vWrong{\code{TIMELIMIT}}, \vWrong{\code{RUN-ERROR}}, \vWrong{\code{COMPILE-ERROR}}, \vWrong{\code{NO-OUTPUT}}, and \vLate{\code{TOO-LATE}}. To prevent submitted code from performing unwanted or malicious actions on the host machine, the Judgehost runs each submission in a \term{sandbox} that restricts CPU time, memory, and disk usage. Because each Judgehost runs in isolation, multiple Judgehosts can operate in parallel to grade submissions faster.
+
+This sandboxing is achieved by relying on the control group (also known as \term{cgroup}) feature of the Linux kernel~\citep{love2010linux}\footnote{\url{https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/7/html/resource_management_guide/chap-introduction_to_control_groups}}. Linux cgroups have two versions, v1 and v2. The cgroup v1 organises resource controllers like CPU and memory into separate and independent hierarchies~\citep{menage2004cgroupv1}, while cgroup v2 introduces a unified hierarchy with improvements in consistency~\citep{heo2015cgroupv2}. Modern Linux distributions such as Ubuntu 24.04 LTS have dropped support for cgroup v1, causing the original DOMtutor to fail on modern systems since DOMjudge v7 relied on cgroup v1. DOMjudge v9 updated its sandboxing to support cgroup v2, making it compatible with modern kernels.
+
+The database stores all information. Specifically, the database stores all contests including configurations, problems, test cases, teams, users, submissions, results and more. The structure of the database is called the \term{schema}. The schema is defined by the database tables, and the columns of each table. The DOMtutor pyjudge library communicates directly with this database through SQL queries, bypassing the web interface entirely. This provides significant power, but this also means a single change in the database schema could potentially break the function of DOMtutor.
+
+\subsection{Repository Structure} \label{sec:background:domjudge:repo}
+
+The part of the DOMjudge source code that is most relevant to the migration effort is the \key{\code{webapp/}} directory, which houses the DOMjudge PHP web application. It has several important subdirectories. These notable ones are:
+
+\begin{itemize}
+  \item \key{\code{src/Entity/}}: Each file here represents a DOMjudge entity (such as a team, submission, or judgetask) and describes how it maps to the database: its columns, their types, and which are required. These files are essentially the database schema written in PHP. When a pyjudge SQL query failed with an \code{unknown column} error after upgrading DOMjudge, the corresponding entity file was the first place to check.
+  \item \key{\code{src/Service/}}: These classes hold the application logic that runs on top of the data. Where entity files describe what the data looks like, service classes reveal what breaks when the data is wrong, which entity files alone cannot show. For example, \code{EventLogService.php} crashes the entire API with a 500 error if any entity is missing an \code{externalid}, which in turn prevents the Judgehost from reporting results and causes judging to stall.
+  \item \key{\code{var/log/}}: The directory where the application logs are stored. The \code{prod.log} file records all PHP exceptions and HTTP errors thrown by the DOMserver. The log files are an invaluable debugging and testing resource during the migration effort.
+\end{itemize}
+
+\subsection{DOMjudge v7.3.5 vs v9.0.0} \label{sec:background:domjudge:comparison}
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth, height=0.28\textheight, keepaspectratio]{attachments/v7_mainmenu.png}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth, height=0.28\textheight, keepaspectratio]{attachments/v9_mainmenu.png}
+  \end{minipage}
+  \caption{DOMjudge main menu: v7 (left) and v9 (right)}
+  \label{fig:mainmenu_comparison}
+\end{figure}
+
+Across the 16 releases between v7 and v9\footnote{\url{https://www.domjudge.org/releases/}}, DOMjudge underwent substantial changes. The internal ID mode was removed, with v9 exclusively using external identifiers for all entities. Executable storage was completely restructured. Several database schema changes were introduced, including column renames, new mandatory columns, and content being moved to dedicated tables. The judging pipeline also shifted to a task-based architecture, requiring explicit records to accompany each submission. Finally, the sandboxing infrastructure was updated to support cgroup v2, necessary for compatibility with modern Linux distributions.
+
+Figure~\ref{fig:mainmenu_comparison} shows the main menus of both versions side by side. The overall layout is almost identical, reflecting that the core jury workflow remained unchanged despite the underlying architectural differences.
+
+
+\section{DOMtutor} \label{sec:background:domtutor}
+
+DOMtutor is an open-source suite of tools designed to simplify the process of setting up and administering a DOMjudge environment for educational purposes. DOMtutor automates administrative tasks such as creating user accounts, uploading problems, and configuring contests, and also provides tools such as the fuzzer for testing student submissions against seeded problems.
+
+\subsection{Repository Structure} \label{sec:background:domtutor:repos}
+
+The DOMtutor environment consists of eight separate GitHub repositories, each serving a different purpose:
+
+\begin{enumerate}[label=\key{\arabic*.}]
+  \item \key{pyjudge}: An open-source Python library that automates interactions with a DOMjudge database. This library serves as the foundation for the majority of the functions available within DOMtutor. pyjudge is capable of uploading problems, configuring contests, adding and removing users and teams, as well as syncing judge settings. pyjudge does not interact with the DOMjudge REST API, instead interacting directly with the MariaDB database. Because of this, pyjudge is very flexible, however it is also dependent upon the specific database schema of the version of DOMjudge being used.
+  \item \key{deployment}: A repository providing Docker Compose templates for DOMjudge installation in two environments: development and production. The development template includes a minimalistic three-service setup consisting of MariaDB, DOMserver, and Judgehost. The production template includes additional services for HTTPS termination, automated backups of the database, and support for multiple Judgehosts.
+  \item \key{documentation}: A repository of tutorials and guides on how to use DOMtutor. Included are guides on how to set up DOMtutor, uploading problems and contests, and how to use the fuzzer tool.
+  \item \key{problemtools}: A fork of the Kattis problemtools suite, a collection of tools for preparing programming contest problems. Given a problem written in \LaTeX{} with a set of test cases, problemtools compiles the problem statement into a PDF, checks that the test cases are valid, and packages everything into a format that can be imported into DOMjudge.
+  \item \key{fuzzer}: A tool that attempts to find failing inputs for student submissions on seeded problems. It provides a web-based interface (accessed at \code{localhost:5000}) where source code can be pasted and tested against automatically generated inputs based on seed files.
+  \item \key{domjudge}: A fork of the upstream DOMjudge repository. In the original DOMtutor, this was DOMjudge v7; in DOMtutor-v9, it is DOMjudge v9.
+  \item \key{util}: A repository of monitoring tools for DOMjudge. The main tool is a watcher that polls the DOMjudge API and sends notifications via Slack or Telegram when Judgehosts go offline or new clarification requests arrive.
+  \item \key{domjudge-packaging}: A repository of packaging scripts for building DOMjudge distribution packages and live images. The domjudge-packaging repository was created as a fork of the upstream DOMjudge packaging repository.
+\end{enumerate}
+
+\subsection{The pyjudge Library} \label{sec:background:domtutor:pyjudge}
+
+The pyjudge library is the most important component of DOMtutor. It is structured as a Python package called \code{pydomjudge}. The \code{pydomjudge} package comprises six sub-packages, each responsible for a different aspect of DOMtutor's functionality.
+
+\begin{itemize}
+  \item \key{action}: The action package houses the modules responsible for querying, updating, and managing data in the DOMjudge database. It includes three modules: \code{query.py}, \code{update.py}, and \code{data.py}. The \code{update.py} module is the largest in the package, providing functions for creating and updating contests, problems, test cases, submissions, users, teams, affiliations, languages, executables, and judge settings — all implemented as raw SQL queries.
+  \item \key{data}: The data package provides functions for retrieving data from the DOMjudge database through two modules: \code{submission.py} and \code{teams.py}.
+  \item \key{evaluate}: The evaluate package handles contest statistics and chart generation. It includes \code{statistics.py}, which aggregates submission counts, verdicts, and team performance data, and \code{render.py}, which uses matplotlib to render the statistics as charts.
+  \item \key{model}: The model package defines classes representing the data models for each entity type in DOMjudge, covering contests, languages, problems, settings, submissions, teams, and users. These classes handle parsing JSON configuration files and serialising the data into a form suitable for storage in the DOMjudge database.
+  \item \key{repository}: The repository package provides classes that integrate with the Kattis problem repository format, handling the loading and management of problems, test cases, and jury submissions from a local file system.
+  \item \key{scripts}: The scripts package exposes command-line entry points for the other sub-packages, including \code{upload.py}, \code{export.py}, \code{find\_problem.py}, \code{generate\_seed.py}, \code{make\_admin.py}, \code{db.py}, \code{check.py}, \code{get.py}, and \code{util.py}.
+\end{itemize}
+
+A defining characteristic of pyjudge is that it talks directly to the database via raw SQL queries, rather than using DOMjudge's web API. The downside is that pyjudge is tightly tied to the database's exact structure. If a new version of DOMjudge renames a column, adds a table, or changes how data is organised, the corresponding SQL queries in pyjudge break. This tight coupling is the central challenge of the migration described in this report.
+
+\subsection{Deployment Workflow} \label{sec:background:domtutor:workflow}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{attachments/v7_submissions.png}
+  \caption{DOMjudge v7 submissions page after a successful contest upload}
+  \label{fig:v7_submissions}
+\end{figure}
+
+DOMtutor deployment follows a straightforward workflow. First, the Docker Compose file starts the MariaDB, DOMserver, and Judgehost containers. The initial admin password is retrieved from the DOMserver container logs (\code{docker logs domjudge\_v7 | grep "admin password"}). The judgehost's password is then updated through the DOMjudge web interface to match the password specified in the Docker Compose configuration, which is \code{judgepassword} by default.
+
+Once they start running, with the \code{db.yml} file specifying the database connection parameters like host, port, username and password, pyjudge's command-line tools can be used to synchronise settings (\code{dt\_judge\_upload settings}), upload user accounts (\code{dt\_judge\_upload users users.json}), and configure contests (\code{dt\_judge\_upload contest contest.json}). These commands read JSON configuration files, parse them into internal model objects, and execute the corresponding SQL statements against the database.
+
+The \code{samples} directory within the documentation repository includes example JSON files and a Python script that demonstrates programmatic generation of these configuration files. This facilitates fully automated setup of DOMjudge instances for recurring coursework exercises.
+
+Figure~\ref{fig:v7_submissions} shows the DOMjudge v7 jury submissions page after running \code{dt\_judge\_upload contest contest.json {-}{-}force}, confirming that both sample submissions were picked up and judged as \vCorrect{\code{CORRECT}}.
+

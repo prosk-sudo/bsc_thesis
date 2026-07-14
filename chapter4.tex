@@ -1,0 +1,293 @@
+\chapter{Implementation} \label{cha:implementation}
+
+This chapter covers the development environment setup and the changes made to each component of the DOMtutor ecosystem during the migration to DOMjudge v9. The work followed the incremental order described in Chapter~\ref{cha:design}: starting with the \code{deployment} repository, then the core \code{pyjudge} library, then \code{problemtools} and \code{documentation}.
+
+\section{Development Environment} \label{sec:impl:devenv}
+
+We start with a clean Ubuntu 22.04.5 LTS system, installing system packages, developer tools, and the Docker engine before beginning any DOMtutor-specific work.
+
+\subsection{System Packages} \label{sec:impl:devenv:packages}
+
+We first update the base system and install the following packages:
+
+\begin{minted}{bash}
+  sudo apt update && sudo apt upgrade -y
+  sudo apt install git curl zsh neovim tree \
+    build-essential automake libgmp-dev \
+    libboost-dev default-jdk pypy3 \
+    texlive-latex-recommended texlive-latex-extra \
+    texlive-luatex texlive-science \
+    texlive-fonts-extra texlive-lang-cyrillic \
+    poppler-utils
+\end{minted}
+
+Grouped by purpose:
+
+\begin{itemize}
+  \item \key{Build tools:} \code{build-essential}, \code{automake}, \code{libgmp-dev}, and \code{libboost-dev} are required to build the \code{checktestdata} and \code{default\_validator} executables from problemtools.
+  \item \key{Language runtimes:} \code{default-jdk} is needed to build Java-based problem generators (e.g. \code{HelloWorldGenerator.java} in the sample repository), and \code{pypy3} is used by problemtools as the default Python runtime for running submissions during verification.
+  \item \key{\TeX{} Live:} The \code{texlive-*} packages are required by problemtools to convert \LaTeX{} problem statements into PDF format. \code{texlive-lang-cyrillic} was needed because the problemtools \LaTeX{} template imports font packages with Cyrillic support in v9\footnote{\url{https://tex.stackexchange.com/questions/516011}}.
+  \item \key{Utilities:} \code{poppler-utils} provides \code{pdftotext}, which problemtools uses to validate PDF documents.
+  \item \key{Miscellaneous:} \code{git} and \code{curl} are needed for cloning repositories and installing tools like \code{Oh My Zsh} and \code{uv}, other packages like \code{neovim} and \code{tree} reflect our personal preferences.
+\end{itemize}
+
+\subsection{Docker Engine} \label{sec:impl:devenv:docker}
+
+Instead of using the version packaged with Ubuntu, we follow Docker's recommended installation procedure\footnote{\url{https://docs.docker.com/engine/install/ubuntu/}}: adding Docker's GPG key and APT repository to the system, then installing the \code{docker-ce}, \code{docker-ce-cli}, \code{containerd.io}, \code{docker-buildx-plugin}, and \code{docker-compose-plugin} packages. We then add ourselves to the \code{docker} group (\code{sudo gpasswd -a \$USER docker}) so Docker commands could be run without \code{sudo}, which is required by the DOMtutor deployment scripts.
+
+\subsection{Developer Tools} \label{sec:impl:devenv:devtools}
+
+We configure the shell with Oh My Zsh and install \code{uv} (a fast Python package manager) for managing virtual environments and dependencies. Neovim was set up as the primary text editor with basic settings for line numbers, indentation, and clipboard integration (see Appendix~\ref{chap:nvim}).
+
+We also install PyCharm as the primary IDE for working with the pyjudge codebase. Since pyjudge runs SQL queries directly against DOMjudge's database, a significant part of the migration involved comparing the v7 and v9 database schemas and tracing failures back to specific column or table changes. PyCharm's built-in database tool provides a full database client that enables a query console and data inspection, all without leaving the IDE. This made it possible to connect to both the v7 and v9 MariaDB containers at the same time, view their schemas side by side, and test modified queries directly.
+
+\subsection{DOMtutor Repositories} \label{sec:impl:devenv:repos}
+
+We clone both the original DOMtutor and the v9 fork into separate directories so both versions are available side by side:
+
+\begin{minted}{bash}
+  mkdir -p ~/repos/DOMtutor-v7 ~/repos/DOMtutor-v9
+\end{minted}
+
+All eight repositories for each version are cloned into their respective directories. The \code{domjudge} repository in \code{DOMtutor-v9} is re-forked from the upstream DOMjudge repository at the v9.0.0 release tag; no changes are made to it, but having it available locally makes it easy to browse the PHP entity and service classes when diagnosing schema mismatches. For each version, we create a separate Python virtual environment using \code{uv venv} and install problemtools and pyjudge in editable mode (\code{uv pip install -e .}). We also initialise the \code{checktestdata} git submodule and build the problemtools C++ support tools with \code{make}. Since each directory had its own isolated environment, we can work on both versions simultaneously as described in Section~\ref{sec:design:approach:sidebyside}.
+
+\section{Deployment Infrastructure} \label{sec:impl:deployment}
+
+\subsection{Local Development Environment} \label{sec:impl:deployment:local}
+
+\begin{table}[t]
+  \caption{Comparison of local Docker Compose configurations}
+  \label{tab:docker_local}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    \key{Component} & \key{DOMtutor (v7)} & \key{DOMtutor-v9} \\
+    \midrule
+    Compose project & (none) & \code{name: v9} \\
+    DOMserver image & \code{incaseoftrouble/domtutor\_domserver} & \code{domjudge/domserver:9.0.0} \\
+    Judgehost image & \code{incaseoftrouble/domtutor\_judgehost} & \code{domjudge/judgehost:9.0.0} \\
+    MariaDB image & \code{mariadb:10.8} & \code{mariadb:11.8} \\
+    MariaDB container & \code{domjudge\_mariadb} & \code{domjudge\_mariadb\_v9} \\
+    DOMserver container & \code{domjudge} & \code{domjudge\_v9} \\
+    Judgehost container & \code{judgehost} & \code{judgehost\_v9} \\
+    MariaDB command & (none) & \code{--innodb\_snapshot\_isolation=OFF} \\
+    Judgehost base URL & \code{http://domjudge/} & \code{http://domjudge\_v9/} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The local Docker Compose file was the only deployment file modified during the migration. Table~\ref{tab:docker_local} lists the key differences. The most significant change is the replacement of the custom \code{incaseoftrouble} images with the official \code{domjudge} images, with custom image work deferred to a later phase. We rename the containers with a \code{\_v9} suffix and add a \code{name: v9} directive to the Compose file. This namespaces all resources (containers, networks, and volumes) under the \code{v9} project, so DOMtutor-v9 can run alongside an existing v7 installation on the same Docker host. This was important during the migration: the v7 instance served as a trusted reference point for comparing v9 behaviour. Both versions were running at the same time by running \code{docker compose up -d} in each directory:
+
+\begin{minted}{text}
+  [v7] Network v7_domjudge    Created
+  [v7] Container domjudge_v7  Started
+
+  [v9] Network v9_domjudge    Created
+  [v9] Container domjudge_v9  Started
+\end{minted}
+
+We also replace \code{mariadb:10.8} with \code{mariadb:11.8} and add the \code{--innodb\_snapshot\_isolation=OFF} flag to the MariaDB service, as discussed in Section~\ref{sec:design:tools:mariadb}.
+
+\subsection{Production Environment} \label{sec:impl:deployment:production}
+
+The production Docker Compose configuration was not modified during this migration. It still has the original structure: a MariaDB service, a DOMserver with Traefik reverse proxy labels for HTTPS termination, a database backup service (\code{fradelg/mysql-cron-backup}) running every six hours, and three Judgehost instances with unique identifiers. The production configuration still references the original \code{incaseoftrouble} images and \code{mariadb:10.8}.
+
+Updating it to use the official DOMjudge v9 images and the same MariaDB/InnoDB settings is a straightforward next step once the migration has been validated locally.
+
+\section{The pyjudge Library} \label{sec:impl:pyjudge}
+
+The pyjudge library was the component most directly affected by the DOMjudge version change. It interacts with the DOMjudge database through raw SQL queries in \code{update.py} and integrates with the problemtools library through \code{kattis.py}. We modify 4 files, with a net change of 257 lines of code. The subsections below group the changes by topic; Appendix~\ref{chap:migrationlog} lists every issue in the order it was discovered during development.
+
+\subsection{Executable Storage Restructuring} \label{sec:impl:pyjudge:executable}
+
+Running \code{dt\_judge\_upload settings} against DOMjudge v9 immediately produced an ``Unknown column \code{zipfile}'' error in the \code{executable} table. This was the first error encountered, and the most significant architectural change in the migration. In v7, compile and run scripts were stored as ZIP archives in a single column:
+
+\begin{minted}{python}
+data, md5 = executable.make_zip()
+cursor.execute(
+    "REPLACE INTO executable "
+    "(execid, type, description, zipfile, md5sum) "
+    "VALUES (%s, %s, %s, %s, %s)",
+    (executable.key, ..., data, md5))
+\end{minted}
+
+DOMjudge v9 replaced this with a storage system spread across three tables, where each file is identified by its content:
+
+\begin{itemize}
+  \item \code{immutable\_executable}: stores a hash computed from the combined hashes, filenames, and executable flags of all its files.
+  \item \code{executable\_file}: stores individual files with their filename, content, MD5 hash, rank number, and an \code{is\_executable} flag.
+  \item \code{executable}: retains \code{execid}, \code{type}, and \code{description}, but now references an \code{immutable\_execid} foreign key.
+\end{itemize}
+
+We completely rewrite the \code{create\_or\_update\_executable} function. The new implementation computes per-file MD5 hashes, computes the combined hash using the same algorithm as DOMjudge's PHP \code{ImmutableExecutable} class (joining each file's hash, filename, and is\_executable flag into a string, then taking the MD5 of the result), checks whether an existing \code{immutable\_executable} record matches, and inserts individual \code{executable\_file} records for new content.
+
+We also add a cleanup query to delete unused \code{immutable\_executable} records no longer referenced by any executable; the \code{ON DELETE CASCADE} constraint on the foreign key automatically removes the associated files.
+
+\subsection{Column Renames and Removed Columns} \label{sec:impl:pyjudge:renames}
+
+After resolving the executable storage, we run the remaining \code{dt\_judge\_upload} workflows, which revealed a series of column name mismatches. These were discovered one at a time: each run of a command got further through the upload before hitting the next ``Unknown column'' error. Table~\ref{tab:column_renames} lists the column changes that affected pyjudge.
+
+\begin{table}[t!]
+  \caption{Column changes between DOMjudge v7 and v9 that affected pyjudge queries}
+  \label{tab:column_renames}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \setlength{\tabcolsep}{8pt}
+  \begin{tabular}{l l l}
+    \toprule
+    \key{Table} & \key{v7 Column} & \key{v9 Column} \\
+    \midrule
+    \code{testcase} & \code{rank} & \code{ranknumber} \\
+    \code{submission\_file} & \code{rank} & \code{ranknumber} \\
+    \code{team\_affiliation} & \code{comments} & \code{internalcomments} \\
+    \code{problem} & \code{problemtext\_type} & \code{problemstatement\_type} \\
+    \code{problem} & \code{problemtext} (BLOB) & separate table \\
+    \code{submission} & \code{judgehost} & (removed) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The \code{rank} to \code{ranknumber} rename was particularly widespread, affecting SELECT, INSERT, and UPDATE statements across the test case management, test case reordering, and submission file creation functions. In the original code, \code{rank} had been wrapped in backticks, i.e. \code{t.`rank`}, because it is a reserved word in SQL; the rename to \code{ranknumber} removed this need.
+
+The \code{problemtext} BLOB column, which previously stored PDF data directly in the \code{problem} table, was replaced by a separate \code{problem\_statement\_content} table linked by \code{probid}. This required splitting the single UPDATE statement that set both problem metadata and statement content into two separate operations: one updating the \code{problem} record and another inserting or updating \code{problem\_statement\_content} using \code{ON DUPLICATE KEY UPDATE}.
+
+The \code{judgehost} column was removed from the \code{submission} table entirely, as DOMjudge v9 tracks judgehost assignment through the \code{judgetask} table instead. The column and its \code{NULL} value were simply removed from the INSERT statement.
+
+\subsection{New Required Fields} \label{sec:impl:pyjudge:newfields}
+
+DOMjudge v9 introduced several new columns with \code{NOT NULL} constraints that did not exist in v7. These caused ``Field doesn't have a default value'' or ``Column cannot be null'' errors.
+
+The \code{problem} table gained a \code{types} column, stored as a number where each bit represents a problem type (1 for pass-fail, 2 for scoring, 4 for multi-pass, 8 for interactive, 16 for submit-answer). We add a new \code{type} property to the \code{RepositoryProblem} class to read this value from \code{problem.yaml} or default to 1 (pass-fail).
+
+The \code{contestproblem} table's \code{lazy\_eval\_results} column changed from nullable to \code{NOT NULL}. The original code inserted \code{NULL}; we fix this by inserting 0, corresponding to \code{EVAL\_DEFAULT} in DOMjudge's internal constants.
+
+At this point, after resolving all column renames, removed columns, and new required fields, \code{dt\_judge\_upload contest contest.json {-}{-}force} completed for the first time:
+
+\begin{minted}{text}
+  INFO:pydomjudge.action.update:Updated submissions,
+    created 2, updated 0, and deleted 0
+  INFO:pydomjudge.scripts.upload:Updated contest C(sample)
+\end{minted}
+
+However, the upload was not yet fully functional. The submissions were inserted into the database, but DOMjudge v9's Judgehost did not pick them up for judging, and the teams and categories lacked the external identifiers required by the v9 schema.
+
+\subsection{External Identifiers} \label{sec:impl:pyjudge:externalid}
+
+DOMjudge v9 eliminated the ``internal data source'' mode and now requires \code{externalid} values on all major entities. This issue did not show up as a direct upload error. Instead, it appeared after the judging pipeline was set up (Section~\ref{sec:impl:pyjudge:judging}): the Judgehost was executing test cases but receiving HTTP 500 responses when attempting to POST results back to the DOMserver. Inspecting \code{webapp/var/log/prod.log} inside the DOMserver container, we find a PHP exception:
+
+\begin{minted}{text}
+EventLogService::initializeStaticEvents
+  Endpoint 'groups' did not return an `id` field for index 0.
+\end{minted}
+
+In the CLICS specification used by DOMjudge\footnote{\url{https://ccs-specs.icpc.io/draft/contest_api}}, ``groups'' refers to team categories. The EventLogService calls the internal API endpoint for each entity type on startup and expects every object to carry an \code{id} field, which DOMjudge generates from \code{externalid}. When \code{externalid} is \code{NULL}, the field is left out, causing the service to crash on any API request, including the Judgehost's result reporting call. After fixing team categories, an identical error appeared for teams (\code{Endpoint 'teams' did not return an `id` field}), which was resolved in the same way.
+
+We extend the \code{Team} data model class with a \code{key} field and update all places that create \code{Team} objects to provide it, including the helper methods in \code{Repository} (e.g., \code{Team(key="sol\_lang\_python", name="sol\_lang\_python", ...)}), the \code{Team.parse()} method, and the sample script in the documentation repository.
+
+We modify the INSERT and UPDATE statements for \code{team\_category} and \code{team} to include \code{externalid}:
+
+\begin{minted}{python}
+# Before (v7):
+"INSERT INTO team_category (name) VALUES (%s)"
+
+# After (v9):
+"INSERT INTO team_category (name, externalid)
+ VALUES (%s, %s)"
+\end{minted}
+
+\subsection{Judging Pipeline} \label{sec:impl:pyjudge:judging}
+
+In DOMjudge v7, inserting a submission record into the database was sufficient for the Judgehost to pick it up automatically. DOMjudge v9 introduced a task-based judging system where submissions must be accompanied by records in four additional tables for the Judgehost to pick them up.
+
+We extend the \code{create\_problem\_submissions} function with approximately 100 lines of new code. After inserting a submission and its source file, the function now:
+
+\begin{enumerate}
+  \item Retrieves global configuration values (\code{script\_timelimit}, \code{script\_memory\_limit}, \code{script\_filesize\_limit}, \code{process\_limit}) from the \code{configuration} table.
+  \item Looks up the compile, run, and compare scripts and their immutable executable hashes for the submission's language and problem, by joining the \code{language}, \code{executable}, and \code{immutable\_executable} tables.
+  \item Retrieves the problem's time limit, memory limit, output limit, and any special comparator configuration.
+  \item Constructs JSON-formatted configuration objects (\code{compile\_config}, \code{run\_config}, \code{compare\_config}) matching the format expected by the Judgehost.
+  \item Creates a \code{judging} record with a generated UUID.
+  \item Creates a \code{judgetask} record for each test case, linking it to the relevant scripts and configuration.
+  \item Creates corresponding \code{judging\_run} records.
+  \item Creates a \code{queuetask} record to make the judging visible to the Judgehost.
+\end{enumerate}
+
+The required records and their expected JSON format were not documented from the perspective of external tools inserting submissions directly into the database. We work out the implementation by reading the DOMjudge PHP classes (\code{Judging.php}, \code{Judgetask.php}, \code{JudgingRun.php}, \code{QueueTask.php}) and the \code{DOMJudgeService.php} controller.
+
+\subsection{Testcase Content Storage} \label{sec:impl:pyjudge:testcase}
+
+The \code{testcase\_content} table changed its primary key structure in DOMjudge v9, introducing an auto-incrementing \code{tc\_contentid} as its primary key rather than using \code{testcaseid} alone. This meant the original \code{REPLACE INTO} statement, which relied on \code{testcaseid} being the primary key to insert or update in one step, would instead insert duplicate rows on every re-upload. We fix this by replacing the single \code{REPLACE INTO} with a \code{DELETE} followed by an \code{INSERT}:
+
+\begin{minted}{python}
+# Delete existing content first
+cursor.execute(
+    "DELETE FROM testcase_content "
+    "WHERE testcaseid = %s",
+    (case_id,))
+# Then insert new content
+cursor.execute(
+    "INSERT INTO testcase_content "
+    "(testcaseid, input, output, image, image_thumb)"
+    "VALUES (%s, %s, %s, %s, %s)", ...)
+\end{minted}
+
+\section{Problemtools Integration} \label{sec:impl:problemtools}
+
+The problemtools repository (\code{DOMtutor-v9/problemtools}) is a fork of the upstream Kattis problemtools suite. While we do not modify the problemtools code itself, its Python API changed significantly between the versions used by DOMtutor v7 and DOMtutor-v9, requiring several updates in pyjudge's \code{kattis.py} module.
+
+\subsection{Problem Initialisation} \label{sec:impl:problemtools:init}
+
+The \code{Problem} class constructor now requires a second argument: an \code{argparse.Namespace} object that controls verification behaviour (e.g., whether to treat warnings as errors). We update the \code{RepositoryProblem} initialiser to pass this object with lenient settings, so that minor warnings (such as missing UUIDs in \code{problem.yaml}\footnote{\url{https://www.kattis.com/problem-package-format/spec/2025-09.html}}) do not stop the upload.
+
+\subsection{Problem Verification} \label{sec:impl:problemtools:verify}
+
+The \code{check()} method in \code{RepositoryProblem}, which validates problem packages before uploading them, required several updates:
+
+\begin{itemize}
+  \item The \code{input\_format\_validators} attribute was renamed to \code{input\_validators}.
+  \item The \code{default\_args()} function was removed. The verification functions now expect a \code{Context} object (constructed from an \code{argparse.Namespace} with \code{data\_filter}, \code{submission\_filter}, and \code{fixed\_timelim} attributes).
+  \item The \code{Problem.submissions} attribute is no longer loaded automatically when entering the context; \code{Problem.load()} must be called explicitly afterwards.
+  \item The test case loading logic (\code{\_generate\_testcases}, renamed to \code{\_load\_testcases}) was moved out of the context manager to avoid creating nested problem contexts, which caused file path errors during submission validation. The loop body was also moved inside the \code{if self.\_test\_cases is None} guard to ensure test cases are loaded only once.
+\end{itemize}
+
+\subsection{PDF Generation} \label{sec:impl:problemtools:pdf}
+
+The problem statement PDF generation function (\code{problem2pdf.convert}) changed its interface in two ways. First, the \code{ConvertOptions} class was replaced with a plain \code{argparse.Namespace} object. Second, the function now takes a single options argument (which includes the problem path as \code{options.problem}) rather than separate path and options arguments.
+
+Additionally, the function now reads \code{problem.yaml} from the problem directory to determine the problem format version. We add \code{"problem.yaml"} to the list of files copied to the temporary build directory in \code{link\_or\_copy\_problem\_statement}:
+
+\begin{minted}{python}
+# Before (v7):
+problem_paths = ["problem_statement", "data/sample"]
+
+# After (v9):
+problem_paths = ["problem_statement",
+                 "data/sample", "problem.yaml"]
+\end{minted}
+
+\subsection{Problem Statement Template} \label{sec:impl:problemtools:template}
+
+The following changes were made directly in the \code{DOMtutor-v9/problemtools} repository, not in pyjudge.
+
+The default \code{problemset.cls} LaTeX class provided by the upstream Kattis problemtools is designed for ICPC-style contest problem sets. DOMtutor replaces it with a custom class tailored for lecture-style problem statements. We port the custom class to the v9 fork, adding two new LaTeX commands (\code{\textbackslash{}statementdirectory} and \code{\textbackslash{}statementfilename}) that the updated template engine expects but that were not defined in the original class.
+
+We switch the PDF compilation engine from \code{pdflatex} to \code{lualatex} in \code{problem2pdf.py}. The custom \code{problemset.cls} uses \code{fontspec} for font loading, which requires a LaTeX engine with Unicode support.
+
+We also fix two bugs in \code{template.py}. First, the language code passed to the template lacked a dot prefix (e.g., \code{"en"} instead of \code{".en"}), causing the generated PDF filename to not match the expected \code{problem.en.tex} convention. Second, the sample file detection compared \code{Path.suffix} against \code{"in"} and \code{"interaction"} without the leading dot, meaning no sample files were ever found. The fix was to compare against \code{".in"} and \code{".interaction"}.
+
+\section{Documentation} \label{sec:impl:docs}
+
+The documentation repository (\code{DOMtutor-v9/documentation}) received updates from two sources during the migration period. Prior to the v9 migration work, the supervisor updated the documentation to reflect the package rename from \code{pyjudge} to \code{pydomjudge}, the new \code{dt\_judge\_upload} command name, and additional settings fields (\code{language\_keys} and \code{team\_categories}).
+
+Our migration-specific changes to the documentation involve two commits:
+
+\begin{enumerate}
+  \item Updating \code{script.py} to pass the new \code{key} and \code{name} keyword arguments when creating \code{Team} objects.
+  \item Regenerating the sample JSON files with current dates and the new \code{key} fields on teams.
+\end{enumerate}
+
+We preserve the three-file documentation structure (\code{README.md}, \code{INSTALLING.md}, \code{USAGE.md}) and the \code{samples} directory unchanged. The \code{dt\_judge\_upload} command-line interface retained the same command structure and argument names, so existing usage instructions remain valid.

@@ -1,0 +1,996 @@
+prosk@DOMtutor:~$ mkdir repos/
+prosk@DOMtutor:~$ cd repos/
+prosk@DOMtutor:~/repos$ mkdir DOMtutor-v7/ DOMtutor-v9/
+
+Talk about the separated docker-compose.yml
+
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/pyjudge.git
+Cloning into 'pyjudge'...
+remote: Enumerating objects: 1129, done.
+remote: Counting objects: 100% (206/206), done.
+remote: Compressing objects: 100% (43/43), done.
+remote: Total 1129 (delta 185), reused 166 (delta 163), pack-reused 923 (from 1)
+Receiving objects: 100% (1129/1129), 239.06 KiB | 2.13 MiB/s, done.
+Resolving deltas: 100% (772/772), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/deployment.git
+Cloning into 'deployment'...
+remote: Enumerating objects: 119, done.
+remote: Counting objects: 100% (119/119), done.
+remote: Compressing objects: 100% (77/77), done.
+remote: Total 119 (delta 37), reused 110 (delta 29), pack-reused 0 (from 0)
+Receiving objects: 100% (119/119), 16.21 KiB | 16.21 MiB/s, done.
+Resolving deltas: 100% (37/37), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/documentation.git
+Cloning into 'documentation'...
+remote: Enumerating objects: 90, done.
+remote: Counting objects: 100% (90/90), done.
+remote: Compressing objects: 100% (58/58), done.
+remote: Total 90 (delta 27), reused 83 (delta 20), pack-reused 0 (from 0)
+Receiving objects: 100% (90/90), 17.49 KiB | 1.25 MiB/s, done.
+Resolving deltas: 100% (27/27), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/problemtools.git
+Cloning into 'problemtools'...
+remote: Enumerating objects: 2563, done.
+remote: Counting objects: 100% (724/724), done.
+remote: Compressing objects: 100% (191/191), done.
+remote: Total 2563 (delta 593), reused 533 (delta 533), pack-reused 1839 (from 1)
+Receiving objects: 100% (2563/2563), 3.06 MiB | 3.89 MiB/s, done.
+Resolving deltas: 100% (1482/1482), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/fuzzer.git
+Cloning into 'fuzzer'...
+remote: Enumerating objects: 186, done.
+remote: Counting objects: 100% (186/186), done.
+remote: Compressing objects: 100% (90/90), done.
+remote: Total 186 (delta 101), reused 177 (delta 92), pack-reused 0 (from 0)
+Receiving objects: 100% (186/186), 77.61 KiB | 1.99 MiB/s, done.
+Resolving deltas: 100% (101/101), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/domjudge.git
+Cloning into 'domjudge'...
+remote: Enumerating objects: 95129, done.
+remote: Total 95129 (delta 0), reused 0 (delta 0), pack-reused 95129 (from 1)
+Receiving objects: 100% (95129/95129), 71.95 MiB | 7.25 MiB/s, done.
+Resolving deltas: 100% (70463/70463), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/util.git
+Cloning into 'util'...
+remote: Enumerating objects: 27, done.
+remote: Counting objects: 100% (27/27), done.
+remote: Compressing objects: 100% (17/17), done.
+remote: Total 27 (delta 6), reused 27 (delta 6), pack-reused 0 (from 0)
+Receiving objects: 100% (27/27), 7.34 KiB | 7.34 MiB/s, done.
+Resolving deltas: 100% (6/6), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/.github.git
+Cloning into '.github'...
+remote: Enumerating objects: 7, done.
+remote: Counting objects: 100% (7/7), done.
+remote: Compressing objects: 100% (4/4), done.
+remote: Total 7 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)
+Receiving objects: 100% (7/7), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ git clone https://github.com/DOMtutor/domjudge-packaging.git
+Cloning into 'domjudge-packaging'...
+remote: Enumerating objects: 3334, done.
+remote: Counting objects: 100% (652/652), done.
+remote: Compressing objects: 100% (161/161), done.
+remote: Total 3334 (delta 543), reused 491 (delta 491), pack-reused 2682 (from 1)
+Receiving objects: 100% (3334/3334), 1.01 MiB | 2.47 MiB/s, done.
+Resolving deltas: 100% (1922/1922), done.
+prosk@DOMtutor:~/repos/DOMtutor-v7$ 
+
+prosk@DOMtutor:~/repos/DOMtutor-v7$ ls -A1
+deployment
+documentation
+domjudge
+domjudge-packaging
+fuzzer
+.github
+problemtools
+pyjudge
+util
+
+➜  ~ sudo gpasswd -a $USER docker
+Adding user prosk to group docker
+
+To be able to run docker commands without sudo
+
+(venv) ➜  problemtools git:(compads) echo "__version__ = '1.2026.dev123'" >> _version.py 
+(venv) ➜  problemtools git:(compads) cat _version.py 
+__version__ = '1.2026.dev123'
+
+(venv) ➜  problemtools git:(compads) git submodule update --init --recursive
+Submodule 'checktestdata' (https://github.com/DOMjudge/checktestdata) registered for path 'support/checktestdata'
+Cloning into '/home/prosk/repos/DOMtutor-v7/problemtools/support/checktestdata'...
+Submodule path 'support/checktestdata': checked out '38dda218dff402a13319c552f363bbf7444ac1a1'
+(venv) ➜  problemtools git:(compads) make
+make -C support
+make[1]: Entering directory '/home/prosk/repos/DOMtutor-v7/problemtools/support'
+cd checktestdata && ./bootstrap
++ aclocal -I m4
++ autoconf
++ ./configure --disable-parsergeneration
+checking whether configure should try to set CXXFLAGS... yes
+checking whether configure should try to set LDFLAGS... yes
+checking for g++... g++
+checking whether the C++ compiler works... yes
+checking for C++ compiler default output file name... a.out
+checking for suffix of executables... 
+checking whether we are cross compiling... no
+checking for suffix of object files... o
+checking whether the compiler supports GNU C++... yes
+checking whether g++ accepts -g... yes
+checking for g++ option to enable C++11 features... none needed
+checking whether C++ compiler accepts -Wall... yes
+checking whether C++ compiler accepts -fstack-protector... yes
+checking whether C++ compiler accepts -fPIE... yes
+checking whether C++ compiler accepts -D_FORTIFY_SOURCE=2... yes
+checking whether the linker accepts -fPIE... yes
+checking whether the linker accepts -pie... yes
+checking whether the linker accepts -Wl,-z,relro... yes
+checking whether the linker accepts -Wl,-z,now... yes
+checking whether the compiler supports GNU C++... (cached) yes
+checking whether g++ accepts -g... (cached) yes
+checking for g++ option to enable C++11 features... (cached) none needed
+checking for gcc... gcc
+checking whether the compiler supports GNU C... yes
+checking whether gcc accepts -g... yes
+checking for gcc option to enable C11 features... none needed
+checking how to run the C++ preprocessor... g++ -E
+checking how to run the C preprocessor... gcc -E
+checking whether g++ supports C++11 features by default... yes
+checking for proper std::regex implementation... yes
+checking for stdio.h... yes
+checking for stdlib.h... yes
+checking for string.h... yes
+checking for inttypes.h... yes
+checking for stdint.h... yes
+checking for strings.h... yes
+checking for sys/stat.h... yes
+checking for sys/types.h... yes
+checking for unistd.h... yes
+checking for gmpxx.h... yes
+checking for abs in -lgmpxx... yes
+checking for libboost regex support... checking build system type... x86_64-unknown-linux-gnu
+checking host system type... x86_64-unknown-linux-gnu
+checking for boostlib >= 1.33.1... yes
+configure: parser generation disabled
+configure: creating ./config.status
+config.status: creating config.mk
+make -C checktestdata && make -C default_validator && make -C interactive && true
+make[2]: Entering directory '/home/prosk/repos/DOMtutor-v7/problemtools/support/checktestdata'
+g++ -g -O2 -Wall -fstack-protector -fPIE -D_FORTIFY_SOURCE=2 -std=c++11 -DVERSION="\"20260305\"" -I/usr/include  -c -o libchecktestdata.o libchecktestdata.cc
+g++ -g -O2 -Wall -fstack-protector -fPIE -D_FORTIFY_SOURCE=2 -std=c++11 -DVERSION="\"20260305\"" -I/usr/include  -c -o parse.o parse.cc
+g++ -g -O2 -Wall -fstack-protector -fPIE -D_FORTIFY_SOURCE=2 -std=c++11 -DVERSION="\"20260305\"" -I/usr/include  -c -o lex.o lex.cc
+g++ -g -O2 -Wall -fstack-protector -fPIE -D_FORTIFY_SOURCE=2 -std=c++11 -DVERSION="\"20260305\"" -I/usr/include  -c -o parsetype.o parsetype.cc
+g++ -g -O2 -Wall -fstack-protector -fPIE -D_FORTIFY_SOURCE=2 -std=c++11 -DVERSION="\"20260305\"" -o checktestdata checktestdata.cc libchecktestdata.o parse.o lex.o parsetype.o -fPIE -Wl,-z,relro -Wl,-z,now -L/usr/lib/x86_64-linux-gnu -lgmpxx -lgmp
+make[2]: Leaving directory '/home/prosk/repos/DOMtutor-v7/problemtools/support/checktestdata'
+make[2]: Entering directory '/home/prosk/repos/DOMtutor-v7/problemtools/support/default_validator'
+g++ -O3 -o default_validator default_validator.cc
+make[2]: Leaving directory '/home/prosk/repos/DOMtutor-v7/problemtools/support/default_validator'
+make[2]: Entering directory '/home/prosk/repos/DOMtutor-v7/problemtools/support/interactive'
+g++ -O3 -Wall -o interactive interactive.cc
+make[2]: Leaving directory '/home/prosk/repos/DOMtutor-v7/problemtools/support/interactive'
+make[1]: Leaving directory '/home/prosk/repos/DOMtutor-v7/problemtools/support'
+
+(venv) ➜  problemtools git:(compads) uv pip install -e .
+Using Python 3.10.12 environment at: /home/prosk/repos/DOMtutor-v7/venv
+Resolved 8 packages in 1.44s
+      Built problemtools @ file:///home/prosk/repos/DOMtutor-v7/problemtools
+Prepared 8 packages in 705ms
+Installed 8 packages in 8ms
+ + jinja2==3.1.6
+ + markupsafe==3.0.3
+ + pillow==12.1.1
+ + plastex==3.1
+ + problemtools==0.0.0 (from file:///home/prosk/repos/DOMtutor-v7/problemtools)
+ + pyyaml==6.0.3
+ + typing-extensions==4.15.0
+ + unidecode==1.4.0
+ 
+ ➜  local git:(master) ✗ docker compose up -d
+WARN[0000] /home/prosk/repos/DOMtutor-v7/deployment/docker/local/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion 
+[+] up 33/33
+ ✔ Image mariadb:10.8                       Pulled                        49.2ss
+ ✔ Image incaseoftrouble/domtutor_domserver Pulled                        52.4ss
+ ✔ Image incaseoftrouble/domtutor_judgehost Pulled                        171.0s
+ ✔ Network v7_domjudge                      Created                       0.1s
+ ✔ Volume v7_mariadb_data                   Created                       0.0s
+ ✔ Container domjudge_mariadb_v7            Started                       1.4s
+ ✔ Container domjudge_v7                    Started                       0.9s
+ ✔ Container judgehost_v7                   Started                       1.2s
+ 
+ ➜  local git:(master) docker compose up -d
+WARN[0000] /home/prosk/repos/DOMtutor-v9/deployment/docker/local/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion 
+[+] up 38/38
+ ✔ Image domjudge/domserver:9.0.0 Pulled                                  82.5ss
+ ✔ Image domjudge/judgehost:9.0.0 Pulled                                  171.3s
+ ✔ Image mariadb:11.8             Pulled                                  68.0ss
+ ✔ Network v9_domjudge            Created                                 0.0s
+ ✔ Volume v9_mariadb_data         Created                                 0.0s
+ ✔ Container domjudge_mariadb_v9  Started                                 0.9s
+ ✔ Container domjudge_v9          Started                                 0.7s
+ ✔ Container judgehost_v9         Started                                 0.9s
+ 
+ ➜  local git:(master) docker logs judgehost_v7 
+[..] Setting timezone
+
+Current default time zone: 'Europe/Vienna'
+Local time is now:      Thu Mar  5 00:48:50 CET 2026.
+Universal Time is now:  Wed Mar  4 23:48:50 UTC 2026.
+
+[ok] Container timezone set to: Europe/Vienna
+
+[..] Setting up restapi file
+[ok] Restapi file set up
+
+[..] Setting up cgroups
+Error: cgroup support missing memory features in running kernel. Unable to continue.
+
+    To fix this, please make the following changes:
+    1. In /etc/default/grub, add 'cgroup_enable=memory swapaccount=1' to GRUB_CMDLINE_LINUX_DEFAULT.
+       On modern distros (e.g. Debian bullseye) which have cgroup v2 enabled by default, you need to
+       add 'systemd.unified_cgroup_hierarchy=0' as well.
+    2. Run update-grub
+    3. Reboot
+[..] Setting timezone
+
+➜  ~ cat /etc/default/grub | head -n 15 
+# If you change this file, run 'update-grub' afterwards to update
+# /boot/grub/grub.cfg.
+# For full documentation of the options in this file, see:
+#   info -f grub -n 'Simple configuration'
+
+GRUB_DEFAULT=0
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_TIMEOUT=0
+GRUB_DISTRIBUTOR=`lsb_release -i -s 2> /dev/null || echo Debian`
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash cgroup_enable=memory swapaccount=1 systemd.unified_cgroup_hierarchy=0"
+GRUB_CMDLINE_LINUX=""
+
+# Uncomment to enable BadRAM filtering, modify to suit your needs
+# This works with Linux (no patch required) and with any kernel that obtains
+# the memory map information from GRUB (GNU Mach, kernel of FreeBSD ...)
+➜  ~ sudo update-grub 
+Sourcing file `/etc/default/grub'
+Sourcing file `/etc/default/grub.d/init-select.cfg'
+Generating grub configuration file ...
+Found linux image: /boot/vmlinuz-6.8.0-101-generic
+Found initrd image: /boot/initrd.img-6.8.0-101-generic
+Found linux image: /boot/vmlinuz-6.8.0-40-generic
+Found initrd image: /boot/initrd.img-6.8.0-40-generic
+Found memtest86+ image: /boot/memtest86+.elf
+Found memtest86+ image: /boot/memtest86+.bin
+Warning: os-prober will not be executed to detect other bootable partitions.
+Systems on them will not be added to the GRUB boot configuration.
+Check GRUB_DISABLE_OS_PROBER documentation entry.
+done
+
+➜  repos docker logs domjudge_v7 | grep "admin password"
+
+Current default time zone: 'Europe/Vienna'
+Local time is now:      Thu Mar  5 00:48:50 CET 2026.
+Universal Time is now:  Wed Mar  4 23:48:50 UTC 2026.
+
+Initial admin password is wZlhN8SfVvw7yvL2
+
+Current default time zone: 'Europe/Vienna'
+Local time is now:      Thu Mar  5 00:58:11 CET 2026.
+Universal Time is now:  Wed Mar  4 23:58:11 UTC 2026.
+
+Initial admin password is wZlhN8SfVvw7yvL2
+
+(venv) ➜  documentation git:(master) tree
+.
+├── INSTALLING.md
+├── README.md
+├── samples
+│   ├── contest.json
+│   ├── db.yml
+│   ├── instance.json
+│   ├── repository
+│   │   ├── config.yaml
+│   │   └── problems
+│   │       └── helloworld
+│   │           ├── data
+│   │           │   ├── sample
+│   │           │   │   ├── 1.ans
+│   │           │   │   └── 1.in
+│   │           │   └── secret
+│   │           │       ├── large1.ans
+│   │           │       ├── large1.seed
+│   │           │       ├── medium1.ans
+│   │           │       ├── medium1.seed
+│   │           │       ├── small1.ans
+│   │           │       ├── small1.seed
+│   │           │       ├── threeInvestigators.ans
+│   │           │       └── threeInvestigators.in
+│   │           ├── generators
+│   │           │   └── HelloWorldGenerator.java
+│   │           ├── input_validators
+│   │           │   └── helloworld.ctd
+│   │           ├── problem_statement
+│   │           │   ├── problem.de.tex
+│   │           │   └── problem.en.tex
+│   │           ├── problem.yaml
+│   │           ├── solution
+│   │           │   └── solution.en.tex
+│   │           └── submissions
+│   │               └── accepted
+│   │                   └── HelloWorldTobias.py
+│   ├── script.py
+│   └── users.json
+└── USAGE.md
+
+13 directories, 26 files
+
+(venv) ➜  samples git:(master) ✗ python3 script.py --pretty settings > instance.json
+(venv) ➜  samples git:(master) ✗ python3 script.py --pretty users > users.json      
+(venv) ➜  samples git:(master) ✗ python3 script.py --pretty contest > contest.json  
+
+(venv) ➜  samples git:(master) ✗ dt_judge_upload settings 
+INFO:pydomjudge.action.update:Updating judge settings
+INFO:pydomjudge.action.update:Updating judge categories
+INFO:pydomjudge.action.update:Setting the list of languages to ['C', 'Java', 'Python']
+(venv) ➜  samples git:(master) ✗ dt_judge_upload users users.json 
+INFO:pydomjudge.scripts.upload:Password hashes specified but not instructed to overwrite passwords
+INFO:pydomjudge.action.update:Updating 1 affiliations
+INFO:pydomjudge.action.update:Updating 2 users
+INFO:pydomjudge.action.update:Updating 2 teams
+
+(venv) ➜  samples git:(master) ✗ dt_judge_upload contest contest.json --force
+INFO:pydomjudge.scripts.upload:Checking problems
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (PyPy 3)
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on test case group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on test case group data/sample
+INFO:problemtools.verifyproblem.helloworld.test.data.secret:Running on test case group data/secret
+   AC submission HelloWorldTobias.py (PyPy 3) OK: AC [CPU: 0.04s @ test case secret/small1]
+   Slowest AC runtime: 0.039, setting timelim to 1 secs, safety margin to 2 secs
+INFO:pydomjudge.repository.kattis.helloworld:Building problem pdf for language en
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v7/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+  File "/home/prosk/repos/DOMtutor-v7/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v7/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v7/pyjudge/pydomjudge/scripts/upload.py", line 121, in upload_contest
+    update.create_or_update_problem_data(
+  File "/home/prosk/repos/DOMtutor-v7/pyjudge/pydomjudge/action/update.py", line 288, in create_or_update_problem_data
+    text_data, text_type = problem.problem_text()
+  File "/home/prosk/repos/DOMtutor-v7/pyjudge/pydomjudge/repository/kattis.py", line 503, in problem_text
+    problem_pdf = self.generate_problem_text_if_required(lang)
+  File "/home/prosk/repos/DOMtutor-v7/pyjudge/pydomjudge/repository/kattis.py", line 490, in generate_problem_text_if_required
+    raise ValueError(
+ValueError: Missing problem pdf for Hello World! -- probably a LaTeX error
+
+Latex version incompatibility!
+\RequirePackage[fakebold,mathrm=sym]{firamath-otf}
+removing mathrm=sym option fixes the problem
+
+(venv) ➜  samples git:(master) ✗ dt_judge_upload contest contest.json --force
+INFO:pydomjudge.scripts.upload:Checking problems
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (PyPy 3)
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on test case group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on test case group data/sample
+INFO:problemtools.verifyproblem.helloworld.test.data.secret:Running on test case group data/secret
+   AC submission HelloWorldTobias.py (PyPy 3) OK: AC [CPU: 0.04s @ test case secret/large1]
+   Slowest AC runtime: 0.035, setting timelim to 1 secs, safety margin to 2 secs
+INFO:pydomjudge.repository.kattis.helloworld:Building problem pdf for language en
+INFO:pydomjudge.action.update:Updating 0 affiliations
+INFO:pydomjudge.action.update:Updating 0 users
+INFO:pydomjudge.action.update:Updating 2 teams
+INFO:pydomjudge.action.update:Updating submissions of problem Hello World!
+INFO:pydomjudge.action.update:Updated submissions, created 2, updated 0, and deleted 0
+INFO:pydomjudge.scripts.upload:Updated contest C(sample)
+
+(venv) ➜  Desktop echo 'print("Tobias is a great lecturer")' > helloworld.py
+(venv) ➜  Desktop python3 helloworld.py 
+Tobias is a great lecturer
+
+➜  DOMtutor-v9 uv venv --python=3.12 venv 
+Using CPython 3.12.13
+Creating virtual environment at: venv
+Activate with: source venv/bin/activate
+
+(venv) ➜  samples git:(16c6743) ✗ python3 script.py --pretty settings > instance.json
+(venv) ➜  samples git:(16c6743) ✗ python3 script.py --pretty users > users.json
+(venv) ➜  samples git:(16c6743) ✗ python3 script.py --pretty contest > contest.json
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/documentation/samples/script.py", line 141, in <module>
+    json.dump(args.func(), f, indent=2 if args.pretty else None)
+              ^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/documentation/samples/script.py", line 54, in make_contest
+    problem = repository.problems.load_problem("helloworld")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 775, in load_problem
+    problem = RepositoryProblem(path, self.repository)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 313, in __init__
+    self._problemtools = verify.Problem(str(self.directory.absolute()))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: Problem.__init__() missing 1 required positional argument: 'args'
+
+# Reference
+def argparser_basic_arguments(parser):
+    parser.add_argument('-b', '--bail_on_error',
+                        action='store_true',
+                        help='bail verification on first error')
+    parser.add_argument('-l', '--log_level',
+                        default='warning',
+                        help='set log level (debug, info, warning, error, critical)')
+    parser.add_argument('-e', '--werror',
+                        action='store_true',
+                        help='consider warnings as errors')
+    parser.add_argument('--max_additional_info',
+                        type=int, default=15,
+                        help='maximum number of lines of additional info (e.g. compiler output or validator feedback) to display about an error (set to 0 to disable additional info)')
+                        
+ (venv) ➜  samples git:(16c6743) ✗ dt_judge_upload settings 
+INFO:pydomjudge.action.update:Updating judge settings
+INFO:pydomjudge.action.update:Updating judge categories
+INFO:pydomjudge.action.update:Deleting 1 categories
+INFO:pydomjudge.action.update:Setting the list of languages to ['Java', 'Python', 'C']
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 325, in command_settings
+    update_settings(config)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 249, in update_settings
+    update.set_languages(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 650, in set_languages
+    create_or_update_language(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 214, in create_or_update_language
+    create_or_update_executable(cursor, language.compile_script)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 198, in create_or_update_executable
+    cursor.execute(
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 575, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 826, in _read_query_result
+    result.read()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 1203, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 782, in _read_packet
+    packet.raise_for_error()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.OperationalError: (1054, "Unknown column 'zipfile' in 'INSERT INTO'")
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload users users.json 
+INFO:pydomjudge.scripts.upload:Password hashes specified but not instructed to overwrite passwords
+INFO:pydomjudge.action.update:Updating 1 affiliations
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 316, in command_users
+    upload_users(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 225, in upload_users
+    affiliation_ids = update.create_or_update_affiliations(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 1297, in create_or_update_affiliations
+    cursor.execute(
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 575, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 826, in _read_query_result
+    result.read()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 1203, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 782, in _read_packet
+    packet.raise_for_error()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.OperationalError: (1054, "Unknown column 'comments' in 'INSERT INTO'")
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload users users.json
+INFO:pydomjudge.scripts.upload:Password hashes specified but not instructed to overwrite passwords
+INFO:pydomjudge.action.update:Updating 1 affiliations
+INFO:pydomjudge.action.update:Updating 2 users
+INFO:pydomjudge.action.update:Updating 2 teams
+
+simple column rename (comments -> internalcomments)
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json 
+INFO:pydomjudge.scripts.upload:Checking problems
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 105, in upload_contest
+    contest_problem.problem.check()
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 420, in check
+    self._generate_testcases()
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 693, in _generate_testcases
+    with self:
+         ^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 384, in __enter__
+    submissions_by_type = self._problemtools.submissions._submissions
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Problem' object has no attribute 'submissions'
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 10f45828-1118-4edf-b802-50e6f7f3ce82" to problem.yaml.
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 105, in upload_contest
+    contest_problem.problem.check()
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 433, in check
+    p.input_format_validators.check(None)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Problem' object has no attribute 'input_format_validators'. Did you mean: 'input_validators'?
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 4aed7b37-d1ad-4d6d-9d1d-4c106e95ac1a" to problem.yaml.
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 105, in upload_contest
+    contest_problem.problem.check()
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 438, in check
+    args = verify.default_args()
+           ^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'problemtools.verifyproblem' has no attribute 'default_args'
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 3e5d2392-a82e-47b3-be24-845ef8f2bbb1" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 105, in upload_contest
+    contest_problem.problem.check()
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 446, in check
+    p.submissions.check(context)
+  File "/home/prosk/repos/DOMtutor-v9/problemtools/problemtools/verifyproblem.py", line 1692, in check
+    if sub.code_size() > 1024 * limits.code:
+       ^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/problemtools/problemtools/run/source.py", line 80, in code_size
+    return sum(os.path.getsize(x) for x in self.src)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/problemtools/problemtools/run/source.py", line 80, in <genexpr>
+    return sum(os.path.getsize(x) for x in self.src)
+               ^^^^^^^^^^^^^^^^^^
+  File "<frozen genericpath>", line 62, in getsize
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/verify-helloworld-q7uhxvdr/HelloWorldTobias.py/HelloWorldTobias.py'
+
+# Reference
+def argparser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description='Validate a problem package in the Kattis problem format.')
+    parser.add_argument(
+        '-s',
+        '--submission_filter',
+        metavar='SUBMISSIONS',
+        type=re_argument,
+        default=re.compile('.*'),
+        help='run only submissions whose name contains this regex.  The name includes category (accepted, wrong_answer, etc), e.g. "accepted/hello.java" (for a single file submission) or "wrong_answer/hello" (for a directory submission)',
+    )
+    parser.add_argument(
+        '-d',
+        '--data_filter',
+        metavar='DATA',
+        type=re_argument,
+        default=re.compile('.*'),
+        help='use only data files whose name contains this regex.  The name includes path relative to the data directory but not the extension, e.g. "sample/hello" for a sample data file',
+    )
+    parser.add_argument(
+        '-t',
+        '--fixed_timelim',
+        type=int,
+        help='use this fixed time limit (useful in combination with -d and/or -s when all AC submissions might not be run on all data)',
+    )
+    parser.add_argument(
+        '-p',
+        '--parts',
+        metavar='PROBLEM_PART',
+        type=part_argument,
+        nargs='+',
+        default=PROBLEM_PARTS,
+        help=f'only test the indicated parts of the problem.  Each PROBLEM_PART can be one of {PROBLEM_PARTS}.',
+    )
+    parser.add_argument(
+        '-j',
+        '--threads',
+        type=int,
+        default=1,
+        help='run validation using multiple threads. This will make timings less reliable, but can be convenient during development',
+    )
+    
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: bc6646f5-0792-49d5-9528-4fc875bfe1e2" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.04s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helloworld.test.datRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/large1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file result: AC [testcase: testcase secret/lar
+ge1, CPU: 0.04s @ testcase secret/large1]     Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result: AC [testcase: testcase secret/medium
+1, CPU: 0.04s @ testcase secret/medium1]     Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC [testcase: testcase secret/small1, C
+PU: 0.04s @ testcase secret/small1]           Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInvestigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result: AC [testcase: 
+testcase secret/threeInvestigators   AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/medium1]
+   Slowest AC runtime: 0.039, setting timelim to 1 secs, safety margin to 2 secs
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 121, in upload_contest
+    update.create_or_update_problem_data(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 340, in create_or_update_problem_data
+    cursor.execute(
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 575, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 826, in _read_query_result
+    result.read()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 1203, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 782, in _read_packet
+    packet.raise_for_error()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.OperationalError: (1364, "Field 'types' doesn't have a default value")
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 9d44d64d-e1bc-4786-a749-b301389d0b50" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.03s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/large1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file result: AC [testcase: tes
+tcase secret/large1, CPU: 0.03Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result: AC [testcase: testca
+se secret/medium1, CPU: 0.04sRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC [testcase: testcase 
+secret/small1, CPU: 0.04s @ teRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInvestigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result
+: AC [testcase: te   AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/threeInvestigators]
+   Slowest AC runtime: 0.039, setting timelim to 1 secs, safety margin to 2 secs
+INFO:pydomjudge.repository.kattis.helloworld:Building problem pdf for language en
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 121, in upload_contest
+    update.create_or_update_problem_data(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 347, in create_or_update_problem_data
+    text_data, text_type = problem.problem_text()
+                           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 528, in problem_text
+    problem_pdf = self.generate_problem_text_if_required(lang)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 503, in generate_problem_text_if_required
+    options = problemtools.problem2pdf.ConvertOptions()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'problemtools.problem2pdf' has no attribute 'ConvertOptions'
+
+    // Reference
+    // These types are encoded as bitset - if you add a new type, use the next power of 2.
+    public const TYPE_PASS_FAIL = 1;
+    public const TYPE_SCORING = 2;
+    public const TYPE_MULTI_PASS = 4;
+    public const TYPE_INTERACTIVE = 8;
+    public const TYPE_SUBMIT_ANSWER = 16;
+    
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 19f1b3aa-1c3b-45fc-acf2-5cc34d4e4601" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.04s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/large1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file result: AC [testcase: tes
+tcase secret/large1, CPU: 0.04Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result: AC [testcase: testca
+se secret/medium1, CPU: 0.04sRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC [testcase: testcase 
+secret/small1, CPU: 0.04s @ teRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInvestigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result
+: AC [testcase: te   AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/small1]
+   Slowest AC runtime: 0.039, setting timelim to 1 secs, safety margin to 2 secs
+INFO:pydomjudge.repository.kattis.helloworld:Building problem pdf for language en
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 121, in upload_contest
+    update.create_or_update_problem_data(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 347, in create_or_update_problem_data
+    text_data, text_type = problem.problem_text()
+                           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 529, in problem_text
+    problem_pdf = self.generate_problem_text_if_required(lang)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/repository/kattis.py", line 512, in generate_problem_text_if_required
+    problemtools.problem2pdf.convert(options)
+  File "/home/prosk/repos/DOMtutor-v9/problemtools/problemtools/problem2pdf.py", line 23, in convert
+    statement_file = statement_util.find_statement(problem_root, options.language)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/problemtools/problemtools/statement_util.py", line 60, in find_statement
+    candidates = find_statements(problem_root, get_format_version(problem_root))
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/problemtools/problemtools/formatversion.py", line 45, in get_format_version
+    with open(problem_root / 'problem.yaml') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/dt-helloworld-d6a_zm24/helloworld/problem.yaml'
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json --force
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: d80e4243-01d3-47f6-9d32-01c093123a68" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.03s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helloworld.test.datRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/large1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file result: AC [testcase: testcase secret/lar
+ge1, CPU: 0.04s @ testcase secret/large1]     Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result: AC [testcase: testcase secret/medium
+1, CPU: 0.04s @ testcase secret/medium1]     Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC [testcase: testcase secret/small1, C
+PU: 0.04s @ testcase secret/small1]           Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInvestigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result: AC [testcase: 
+testcase secret/threeInvestigators   AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/small1]
+   Slowest AC runtime: 0.040, setting timelim to 1 secs, safety margin to 2 secs
+WARNING:pydomjudge.action.update:Modified contest is currently running
+INFO:pydomjudge.repository.kattis.helloworld:Building problem pdf for language en
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 121, in upload_contest
+    update.create_or_update_problem_data(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 356, in create_or_update_problem_data
+    cursor.execute(
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 575, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 826, in _read_query_result
+    result.read()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 1203, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 782, in _read_packet
+    packet.raise_for_error()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.OperationalError: (1054, "Unknown column 'problemtext' in 'SET'")
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json --force
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 952eb889-9cf1-462b-b26f-0d1beb52532a" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.04s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helloworld.test.data.secret:Running on testcase group data.secret                                                                                           Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/larg
+e1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file result: AC [testcase: testcase secret/large1, CPU: 0.03s @ testcase secret/large1]                   Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1..
+.INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result: AC [testcase: testcase secret/medium1, CPU: 0.04s @ testcase secret/medium1]                   Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...I
+NFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC [testcase: testcase secret/small1, CPU: 0.04s @ testcase secret/small1]                         Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInve
+stigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @   AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/small1]
+   Slowest AC runtime: 0.039, setting timelim to 1 secs, safety margin to 2 secs
+WARNING:pydomjudge.action.update:Modified contest is currently running
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 126, in upload_contest
+    update.create_or_update_problem_testcases(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 419, in create_or_update_problem_testcases
+    cursor.execute(
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 575, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 826, in _read_query_result
+    result.read()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 1203, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 782, in _read_packet
+    packet.raise_for_error()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.OperationalError: (1054, "Unknown column 't.rank' in 'SELECT'")
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json --force
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 3f077a76-552b-47b3-aa6f-d0d7618dbf7a" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.04s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helloworld.test.data.secret:Running on Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/large1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file result: AC [testcase: testcase secret/large1, CPU: 0.04s @ te
+stcase secret/large1]                                             Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result: AC [testcase: testcase secret/medium1, CPU: 0.04s @ test
+case secret/medium1]                                             Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC [testcase: testcase secret/small1, CPU: 0.04s @ testcase
+ secret/small1]                                                   Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInvestigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result: AC [testcase: testcase secret/thre
+eInvestigators, CPU: 0.04s @ testcase secret/threeInve   AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/small1]
+   Slowest AC runtime: 0.036, setting timelim to 1 secs, safety margin to 2 secs
+WARNING:pydomjudge.action.update:Modified contest is currently running
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 131, in upload_contest
+    update.create_or_update_contest_problems(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 1130, in create_or_update_contest_problems
+    cursor.execute(
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 575, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 826, in _read_query_result
+    result.read()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 1203, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 782, in _read_packet
+    packet.raise_for_error()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.IntegrityError: (1048, "Column 'lazy_eval_results' cannot be null")
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json --force
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 10eb409a-0679-441d-bec7-97bc64ae6e43" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.04s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helloworld.test.data.secret:Running on testcase group data.secret          Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/larg
+e1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file result: AC [testcaseRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1..
+.INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result: AC [testcase: Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...I
+NFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC [testcase: testRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInvestigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcas
+e secret/threeInvestigators]                                                                 AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/threeInvestigators]
+   Slowest AC runtime: 0.039, setting timelim to 1 secs, safety margin to 2 secs
+WARNING:pydomjudge.action.update:Modified contest is currently running
+INFO:pydomjudge.action.update:Updating 0 affiliations
+INFO:pydomjudge.action.update:Updating 0 users
+INFO:pydomjudge.action.update:Updating 2 teams
+INFO:pydomjudge.action.update:Updating submissions of problem Hello World!
+Traceback (most recent call last):
+  File "/home/prosk/repos/DOMtutor-v9/venv/bin/dt_judge_upload", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 470, in main
+    arguments.func(config, arguments)
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 290, in command_contest
+    upload_contest(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 139, in upload_contest
+    _update_problem_submissions(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/scripts/upload.py", line 83, in _update_problem_submissions
+    update.create_problem_submissions(
+  File "/home/prosk/repos/DOMtutor-v9/pyjudge/pydomjudge/action/update.py", line 1036, in create_problem_submissions
+    cursor.execute(
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 575, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 826, in _read_query_result
+    result.read()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 1203, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/connections.py", line 782, in _read_packet
+    packet.raise_for_error()
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/home/prosk/repos/DOMtutor-v9/venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.OperationalError: (1054, "Unknown column 'judgehost' in 'INSERT INTO'")
+
+(venv) ➜  samples git:(16c6743) ✗ dt_judge_upload contest contest.json --force
+INFO:pydomjudge.scripts.upload:Checking problems
+WARNING:problemtools.verifyproblem.helloworld.config:Missing uuid from problem.yaml. Add "uuid: 842e494e-481b-4c22-a33c-ca79e13ce3d7" to problem.yaml.
+WARNING:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:The file /home/prosk/repos/DOMtutor-v9/documentation/samples/repository/problems/helloworld/data/secret/threeInvestigators.ans contains non-standard line breaks.
+INFO:problemtools.verifyproblem.helloworld.submission:Check AC submission HelloWorldTobias.py (Python 3 (w/PyPy3))
+INFO:problemtools.verifyproblem.helloworld.test.data:Running on testcase group data
+INFO:problemtools.verifyproblem.helloworld.test.data.sample:Running on testcase group data.sample
+Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase sample/1...INFO:problemtools.verifyproblem.helloworld.test.data.sample.1:Test file result: AC [testcase: testcase sample/1, CPU: 0.03s @ testcase sample/1]
+INFO:problemtools.verifyproblem.helloworld.test.data.secret:Running on testcase group 
+data.secret   Running HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/large1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.large1:Test file resu
+lt: AC [tRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/medium1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.medium1:Test file result:
+ AC [tesRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/small1...INFO:problemtools.verifyproblem.helloworld.test.data.secret.small1:Test file result: AC
+ [testcasRunning HelloWorldTobias.py (Python 3 (w/PyPy3)) on testcase secret/threeInvestigators...INFO:problemtools.verifyproblem.helloworld.test.data.secret.threeInvestigators:Test file result: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s   AC submission HelloWorldTobias.py (Python 3 (w/PyPy3)) OK: AC [testcase: testcase secret/threeInvestigators, CPU: 0.04s @ testcase secret/threeInvestigators]
+   Slowest AC runtime: 0.037, setting timelim to 1 secs, safety margin to 2 secs
+WARNING:pydomjudge.action.update:Modified contest is currently running
+INFO:pydomjudge.action.update:Updating 0 affiliations
+INFO:pydomjudge.action.update:Updating 0 users
+INFO:pydomjudge.action.update:Updating 2 teams
+INFO:pydomjudge.action.update:Updating submissions of problem Hello World!
+INFO:pydomjudge.action.update:Updated submissions, created 2, updated 0, and deleted 0
+INFO:pydomjudge.scripts.upload:Updated contest C(sample)
+

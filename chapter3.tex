@@ -1,0 +1,79 @@
+\chapter{Design} \label{cha:design}
+
+This chapter outlines the design decisions made during the migration of the DOMtutor ecosystem. The key considerations were which tools to use, and how to balance the desire to modernise the system against the need to preserve proven functionality.
+
+
+\section{Choice of Tools}\label{sec:design:choice_of_tools}
+
+\subsection{Official Docker Images}\label{sec:design:tools:docker}
+
+The original DOMtutor utilised custom-built Docker images for the DOMserver and the judgehost. The custom images were developed from a fork of the official DOMjudge packaging repository, but were specifically targeted towards DOMjudge v7. In addition to including patches and configuration defaults, the judgehost image included additional language runtimes and packages such as \code{pypy3}, \code{rustc}, \code{node.js}, and \code{julia} for both the container and the judging chroot environment. The inclusion of these additional language runtimes enabled students to submit their solutions in these languages, in addition to the default languages.
+
+When migrating the DOMtutor to DOMjudge v9, the first idea was to utilise the official Docker images (\code{domjudge/domserver:9.0.0} and \code{domjudge/judgehost:9.0.0}), which are maintained by the DOMjudge development team. Plans were made to build updated custom Docker images for DOMtutor-v9, if time permitted after completing the core migration.
+
+Utilising the official images first was a practical decision: it allowed the migration effort to focus on the pyjudge library and database schema changes, without having to debug custom image builds concurrently.
+
+\subsection{MariaDB Version}\label{sec:design:tools:mariadb}
+
+The original DOMtutor utilised the \code{mariadb:10.8} Docker image. DOMtutor-v9 upgrades to \code{mariadb:11.8}, an LTS release that comes with significant improvements over 10.8 and guarantees long-term maintenance.
+
+A notable configuration addition is the \code{innodb\_snapshot\_isolation=OFF} setting in \code{docker-compose.yml}. This was required due to an issue identified in the DOMjudge v9 event feed processing, which could potentially read stale data when snapshot isolation was enabled\footnote{\url{https://github.com/DOMjudge/domjudge/issues/2848}}. Pinning the MariaDB version, and explicitly configuring this setting, provides for reproducible behaviour across different environments.
+
+\subsection{Python Development Mode}\label{sec:design:tools:python}
+
+The installation instructions for pyjudge were modified to use editable installs (\code{pip install -e .}) instead of standard installs (\code{pip install .}). When installed in editable mode, pip installs the package as a symlink to the source directory, meaning changes to the source code will immediately affect the installed package without requiring a reinstall. This feature is especially useful during development and migration work where frequent changes to the source code are expected. Repeatedly installing packages via \code{pip install} would add unnecessary overhead during these periods.
+
+
+\section{Approach to Migration}\label{sec:design:approach_to_migration}
+
+The migration is an instance of adaptive maintenance~\citep{lientz1980maintenance}: updating existing software to remain compatible with a changed environment, in this case a new version of DOMjudge.
+
+\subsection{Fork-Based Strategy}\label{sec:design:approach:fork}
+
+The migration followed a fork-based strategy. A new GitHub organisation, \code{DOMtutor-v9}\footnote{\url{https://github.com/domtutor-v9}}, was created and each of the eight repositories from the original \code{DOMtutor} organisation were forked into the new organisation. Forking offers several benefits:
+
+\begin{itemize}
+  \item \key{Availability:} The original DOMtutor (which targets DOMjudge v7) and DOMtutor-v9 (which targets DOMjudge v9) remain independently available. Institutions that have not yet upgraded their DOMjudge installation may continue using the original DOMtutor without interruption.
+  \item \key{Git history:} By forking instead of creating new repositories, the entire development history of each repository remains intact. Therefore, it is possible to use \code{git diff} and \code{git log} to determine the origin of any piece of code and to track the evolution of the codebase from the original to the migrated version.
+  \item \key{Merge capability:} If the original DOMtutor receives updates that are applicable to the v9 fork, these may be merged into the fork using standard git workflows.
+\end{itemize}
+
+\subsection{Side-by-Side Deployment}\label{sec:design:approach:sidebyside}
+
+One of the key requirements during the migration was the ability to run both DOMjudge v7 and DOMjudge v9 on the same host, so that the behaviour of both versions could be directly compared. Two methods were considered.
+
+The first method was to include both sets of services in a single Docker Compose file. Using Docker Compose profiles allows selective starting of either the v7 services or the v9 services. Under this design, a single \code{docker-compose.yml} file in a single repository would define six services (MariaDB, DOMserver and Judgehost for each version), with profile labels such as \code{["v7"]} and \code{["v9"]} determining which set of services are started:
+
+\begin{minted}{bash}
+  # Unified approach (not adopted):
+  docker compose --profile v7 up -d   # start v7 only
+  docker compose --profile v9 up -d   # start v9 only
+  docker compose --profile v7 \
+                 --profile v9 up -d   # start both
+\end{minted}
+
+The full unified file is documented in Appendix~\ref{chap:B}. In practice, the second approach works better.
+
+The second method, which was recommended by the supervisor, was to maintain \emph{separate} Docker Compose files in separate repositories. One in \code{DOMtutor/deployment} for v7, and one in \code{DOMtutor-v9/deployment} for v9. Each file uses the \code{name:} directive to assign a unique Compose project name (\code{v7} or \code{v9}), which namespaces all Docker resources (containers, networks, and volumes) under that project. Starting both versions is as simple as executing \code{docker compose up -d} in each directory:
+
+\begin{minted}{bash}
+  cd ~/repos/DOMtutor-v7/deployment/docker/local
+  docker compose up -d    # starts v7_domjudge network
+
+  cd ~/repos/DOMtutor-v9/deployment/docker/local
+  docker compose up -d    # starts v9_domjudge network
+\end{minted}
+
+Each version's deployment configuration is self-contained and versioned independently. Switching between versions during development only requires a \code{cd} rather than remembering the profile flags. Service names in each Compose file can remain generic (\code{mariadb}, \code{domserver}, \code{judgehost}) because the project name works as a namespace, preventing naming conflicts. It also aligns well with the fork-based repository strategy: the v7 deployment resides in the \code{DOMtutor} organisation and the v9 deployment in \code{DOMtutor-v9}, each maintaining its own git history.
+
+\subsection{Incremental Migration}\label{sec:design:approach:incremental}
+
+Instead of trying to migrate all repositories at once, the migration occurred incrementally. The migration began with the component that had the most dependencies and worked outward:
+
+\begin{enumerate}
+  \item \key{Deployment templates:} The Docker Compose files were updated first because they define the runtime environment. Without a working DOMjudge v9 deployment, no other component could be tested. Updating the deployment templates to utilise the official DOMjudge v9 images, the fixed MariaDB version, and the new container naming conventions provided a functional baseline for testing.
+  \item \key{The pyjudge library:} After the infrastructure was in place, the pyjudge library was updated. This involved comparing each SQL query in \code{update.py} to the DOMjudge v9 database schema, updating table and column names as appropriate, and eliminating or reorganising code that was DOMjudge v7 specific.
+  \item \key{Others:} The documentation and problemtools repositories were updated last. Within the problemtools repository itself, the only change was a coursework-specific template customisation. However, the upstream problemtools library also changed its API between versions, so pyjudge's \code{kattis.py} module required substantial updates to adapt — these are described as part of the pyjudge step above.
+\end{enumerate}
+
+Doing the migration this way meant each component could be verified before the next one was touched, which kept failures contained and made it easier to identify the source of any problem that arose.

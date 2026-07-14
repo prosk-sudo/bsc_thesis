@@ -1,0 +1,135 @@
+\documentclass{LULCSProject}
+\usepackage{fontspec}
+\usepackage{lmodern}
+\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+\usepackage[ddmmyyyy]{datetime}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage[font=small,justification=centering]{caption}
+\usepackage{url}
+\usepackage[htt]{hyphenat}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{minted}
+% \usepackage{float}
+% \usepackage{setspace}
+\onehalfspacing
+\usepackage{pdfpages}
+\usepackage{xcolor}
+\definecolor{LightGray}{gray}{0.9}
+% webapp/public/style_*.css, original scheme might be too bright?
+\definecolor{djGreen}{HTML}{3a8a3a}
+\definecolor{djRed}{HTML}{b84444}
+\definecolor{djBlue}{HTML}{4444aa}
+\newcommand{\term}[1]{\emph{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\key}[1]{\textbf{#1}}
+\newcommand{\vCorrect}[1]{\textcolor{djGreen}{#1}}
+\newcommand{\vWrong}[1]{\textcolor{djRed}{#1}}
+\newcommand{\vLate}[1]{\textcolor{djBlue}{#1}}
+\setminted{
+  frame=lines,
+  framesep=2mm,
+  baselinestretch=1.2,
+  bgcolor=LightGray,
+  fontsize=\footnotesize,
+  linenos
+}
+
+\title{The Next Level of DOMtutor}
+\author{Jeongjun Ahn}
+\date{\today}
+
+%\BSc % \MEng \BEng etc. 
+\supervisor{Dr. Tobias Meggendorfer}
+
+\immediate\write18{texcount -sum -1 chapter1.tex chapter2.tex chapter3.tex chapter4.tex chapter5.tex chapter6.tex 2>/dev/null > wordcount.tex}
+\wordcount{\input{wordcount.tex}}
+
+
+\abstract{
+DOMtutor is a suite of automation tools built around DOMjudge, an
+open-source programming contest judging system used for algorithmic problem solving. The original DOMtutor was built for DOMjudge 7.3.5, which has since been superseded by DOMjudge 9.0.0, leaving the tooling incompatible with the new version. This project migrates DOMtutor to DOMjudge 9.0.0 by updating the deployment infrastructure, migrating the pyjudge library, and adapting the Kattis-format problemtools integration, following a fork-based incremental strategy. The major hurdle was modifying pyjudge’s raw SQL queries to be compatible with a significantly altered database schema that included reorganising DOMjudge’s executable storage system, renaming columns, requiring external identifiers, and introducing a completely new task-based judging pipeline. End-to-end integration tests were performed on all workflow components against a live DOMjudge 9.0.0 environment, ultimately producing a functional DOMtutor-v9 ecosystem.
+}
+
+
+\declaration{
+I certify that the material contained in this dissertation is my own work and does not contain unreferenced or unacknowledged material. I also warrant that the above statement applies to the implementation of the project and all associated documentation. Regarding the electronically submitted work, I consent to this being stored electronically and copied for assessment purposes, including the School's use of plagiarism detection systems in order to check the integrity of assessed work.\\[.5em]
+I agree to my dissertation being placed in the public domain, with my name explicitly included as the author of the work.\\[.5em]
+Name: Jeongjun Ahn\\
+Date: 10/03/2026
+}
+
+
+\dedication{
+To Dr. Tobias Meggendorfer, whose invaluable guidance throughout this project, as well as his genuine feedback and kindness, were key in shaping both the work and this report.
+}
+
+
+\acknowledgements{
+  None of this would have been possible without the support of my
+  family and my friends, who made the journey considerably more enjoyable than it could reasonably have been.
+}
+
+
+\renewcommand*\contentsname{Table of Contents}
+
+\begin{document}
+
+\maketitle
+
+\pagenumbering{Roman}
+
+%\tableofcontents
+
+\listoffigures
+\newpage
+% \begingroup
+% \let\clearpage\relax
+\listoftables
+%\endgroup
+
+\newpage
+\pagenumbering{arabic}
+\pagestyle{headings}
+
+%%
+%% include your chapters here
+%%
+\include{chapter1}
+
+\newpage
+\include{chapter2}
+
+\newpage
+\include{chapter3}
+
+\newpage
+\include{chapter4}
+
+\newpage
+\include{chapter5}
+
+\newpage
+\include{chapter6}
+
+%%
+%% You bib file
+%%
+\newpage
+\bibliography{report}
+
+\newpage
+\appendix
+%%
+%% Your appendices
+%%
+\include{appendix_proposal}
+\newpage
+\include{appendix_log}
+\newpage
+\include{appendix_docker}
+\newpage
+\include{appendix_nvim}
+
+\end{document}

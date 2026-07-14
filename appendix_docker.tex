@@ -1,0 +1,130 @@
+\chapter{Initial Docker Compose File} \label{chap:B}
+
+This appendix presents the unified \code{docker-compose.yml} that was initially considered for running both DOMjudge v7.3.5 and v9.0.0 simultaneously using Docker Compose profiles. This approach was not adopted in favour of separate compose files in separate project repositories, as discussed in Section~\ref{sec:design:approach:sidebyside}.
+
+\begin{minted}{yaml}
+version: "3.6"
+
+volumes:
+  mariadb_v7_data: {}
+  mariadb_v9_data: {}
+
+networks:
+  domjudge:
+    driver: bridge
+
+services:
+  mariadb_v7:
+    profiles: ["v7"]
+    container_name: domjudge_mariadb_v7
+    image: mariadb:10.8
+    networks:
+      - domjudge
+    ports:
+      - 3307:3306/tcp
+    volumes:
+      - mariadb_v7_data:/var/lib/mysql
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_USER: domjudge
+      MARIADB_PASSWORD: domjudge
+      MARIADB_DATABASE: domjudge
+
+  domserver_v7:
+    profiles: ["v7"]
+    container_name: domjudge_v7
+    image: incaseoftrouble/domtutor_domserver  # v7.3.5
+    networks:
+      - domjudge
+    ports:
+      - 12346:80/tcp
+    restart: unless-stopped
+    depends_on:
+      - mariadb_v7
+    environment:
+      MYSQL_HOST: mariadb_v7
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: domjudge
+      MYSQL_PASSWORD: domjudge
+      MYSQL_DATABASE: domjudge
+      CONTAINER_TIMEZONE: Europe/Vienna
+      DJ_DB_INSTALL_BARE: 1
+
+  judgehost_v7:
+    profiles: ["v7"]
+    container_name: judgehost_v7
+    hostname: judgehost_v7
+    image: incaseoftrouble/domtutor_judgehost  # v7.3.5
+    networks:
+      - domjudge
+    restart: unless-stopped
+    privileged: True
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    depends_on:
+      - domserver_v7
+    environment:
+      DAEMON_ID: 1
+      CONTAINER_TIMEZONE: Europe/Vienna
+      JUDGEDAEMON_USERNAME: judgehost
+      JUDGEDAEMON_PASSWORD: judgepassword
+      DOMSERVER_BASEURL: http://domjudge_v7/
+
+  mariadb_v9:
+    profiles: ["v9"]
+    container_name: domjudge_mariadb_v9
+    image: mariadb:11.8
+    command: --innodb_snapshot_isolation=OFF
+    networks:
+      - domjudge
+    ports:
+      - 3306:3306/tcp
+    volumes:
+      - mariadb_v9_data:/var/lib/mysql
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_USER: domjudge
+      MARIADB_PASSWORD: domjudge
+      MARIADB_DATABASE: domjudge
+
+  domserver_v9:
+    profiles: ["v9"]
+    container_name: domjudge_v9
+    image: domjudge/domserver:9.0.0
+    networks:
+      - domjudge
+    ports:
+      - 12345:80/tcp
+    restart: unless-stopped
+    depends_on:
+      - mariadb_v9
+    environment:
+      MYSQL_HOST: mariadb_v9
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: domjudge
+      MYSQL_PASSWORD: domjudge
+      CONTAINER_TIMEZONE: Europe/Vienna
+      DJ_DB_INSTALL_BARE: 1
+
+  judgehost_v9:
+    profiles: ["v9"]
+    container_name: judgehost_v9
+    hostname: judgehost_v9
+    image: domjudge/judgehost:9.0.0
+    networks:
+      - domjudge
+    restart: unless-stopped
+    privileged: True
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    depends_on:
+      - domserver_v9
+    environment:
+      DAEMON_ID: 1
+      CONTAINER_TIMEZONE: Europe/Vienna
+      JUDGEDAEMON_USERNAME: judgehost
+      JUDGEDAEMON_PASSWORD: judgepassword
+      DOMSERVER_BASEURL: http://domjudge_v9/
+\end{minted}

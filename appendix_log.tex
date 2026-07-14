@@ -1,0 +1,196 @@
+\chapter{Migration Issue Log} \label{chap:migrationlog}
+
+This appendix provides a complete list of the issues encountered during the migration of DOMtutor, in the order they appeared. The issues are grouped into three phases: base setup and testing phase, to-midpoint phase where \code{dt\_judge\_upload} commands are functional, and post-midpoint fixes required for full functionality, including the new manual judging pipeline and required externalids.
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\section*{Phase 0: Base Docker Setup and Functionality Testing}
+
+\begin{table}[ht!]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.8}
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{0.2\textwidth} >{\raggedright\arraybackslash}p{0.15\textwidth} L}
+  \toprule
+  \key{\#} & \key{Error} & \key{Component} & \key{Fix} \\
+  \midrule
+
+  0a &
+  cgroup support missing memory features in running kernel &
+  judgehost (v7) &
+  As specified in \code{deployment/docker/local/README.md}, add cgroup kernel parameters to GRUB, run \code{update-grub}, and reboot. \\
+
+  0b &
+  Missing problem PDF --- \LaTeX{} error while testing DOMtutor &
+  problemtools &
+  Remove incompatible \code{mathrm=sym} option from \code{firamath-otf} package, located in \code{problemtools/\allowbreak{}templates/\allowbreak{}latex/\allowbreak{}problemset.cls}. \\
+
+  0c &
+  \code{aclocal: not found} during \code{make} &
+  problemtools &
+  \code{sudo apt install automake}. \\
+
+  0d &
+  No module named \code{tzlocal} &
+  pyjudge &
+  \code{uv pip install tzlocal}. \\
+
+  0e &
+  \code{javac} not found &
+  problemtools &
+  \code{sudo apt install default-jdk}. \\
+
+  0f &
+  InnoDB snapshot isolation warning on DOMserver &
+  mariadb (v9) &
+  Add \code{--innodb\_snapshot\_isolation=OFF} command inside MariaDB service of \code{docker-compose.yml} as the web UI displays. \\
+
+  \bottomrule
+\end{tabularx}
+\caption{Errors encountered while testing DOMtutor before migration}
+\end{table}
+
+After resolving these errors, all three \code{dt\_judge\_upload} commands completed successfully.
+
+\newpage
+\section*{Phase 1: Incremental Debugging (Start to Midpoint)}
+
+Starting with the migration, each row represents a distinct error that is caused by the different architectures in v7 and v9, listed in discovery order. Most of the errors occurred during the execution of \code{dt\_judge\_upload contest contest.json ({-}{-}force)}.
+
+\begin{table}[ht!]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.8}
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{c L l L}
+  \toprule
+  \key{\#} & \key{Error} & \key{Component} & \key{Fix} \\
+  \midrule
+
+  1 &
+  \code{Problem.\_\_init\_\_()} missing 1 required positional argument \code{args} &
+  \code{kattis.py} / problemtools &
+  Pass \code{argparse.Namespace} with appropriate attributes as the second parameter. \\
+
+  2 &
+  Unknown column \code{zipfile} in INSERT INTO &
+  \code{update.py} &
+  Rewrite the entire executable update logic for new \code{immutable\_executable} tables. \\
+
+  3 &
+  Unknown column \code{comments} in INSERT INTO &
+  \code{update.py} &
+  Rename to \code{internalcomments}. \\
+
+  4 &
+  \code{Problem} object has no attribute \code{submissions} &
+  \code{kattis.py} &
+  Call \code{load()} after entering context manager. \\
+
+  5 &
+  \code{Problem} object has no attribute \code{input\_format\_validators} &
+  \code{kattis.py} &
+  Rename to \code{input\_validators}. \\
+
+  6 &
+  Module \code{problemtools.verifyproblem} has no attribute \code{default\_args} & 
+  \code{kattis.py} &
+  Replace raw arguments with \code{verify.Context} object. \\
+
+  7 &
+  File not found during submission verification &
+  \code{kattis.py} &
+  Remove nested context manager (\code{with self:}) in
+  \code{\_generate\_testcase()} \\
+
+  8 &
+  Field \code{types} has no default value &
+  \code{update.py} &
+  Add \code{type} column that defaults to 1 (pass-fail). \\
+
+  9 &
+  \code{problemtools.problem2pdf} has no attribute \code{ConvertOptions} &
+  \code{kattis.py} &
+  Replace with \code{argparse.Namespace}. \\
+
+  10 &
+  \code{problem.yaml} not found during PDF generation &
+  \code{kattis.py} &
+  Add \code{problem.yaml} to file copy list. \\
+
+  11 &
+  Unknown column \code{problemtext} in UPDATE &
+  \code{update.py} &
+  Move statement to separate table; rename type column. \\
+
+  12 &
+  Unknown column \code{t.rank} in SELECT &
+  \code{update.py} &
+  Rename \code{rank} to \code{ranknumber} in all queries. \\
+
+  13 &
+  \code{lazy\_eval\_results} cannot be null &
+  \code{update.py} &
+  Change \code{NULL} to \code{0} in contestproblem queries. \\
+
+  14 &
+  Unknown column \code{judgehost} in INSERT &
+  \code{update.py} &
+  Remove \code{judgehost} from submission INSERT. \\
+
+  \bottomrule
+\end{tabularx}
+\caption{Migration issues 1--14 (problemtools API, executable storage, and database schema changes)}
+\end{table}
+
+After issue \#14, \code{dt\_judge\_upload contest contest.json {-}{-}force} completed for the first time, producing \code{Updated contest C(sample)}. However, several issues remained before the system was fully functional.
+
+\section*{Phase 2: Post-Midpoint Fixes}
+
+\begin{table}[ht!]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.8}
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{c L l L}
+  \toprule
+  \key{\#} & \key{Error} & \key{Component} & \key{Fix} \\
+  \midrule
+
+  15 &
+  Duplicate primary key on re-upload &
+  \code{update.py} &
+  Add upsert logic to statement content INSERT. \\
+
+  16 &
+  Teams/categories missing \code{externalid} &
+  \code{update.py} &
+  Add \code{key} field to Team model; add \code{externalid} to queries. \\
+
+  17 &
+  Submissions not picked up by Judgehost &
+  \code{update.py} &
+  Create judging, judgetask, judging\_run, and queuetask records. \\
+
+  18 &
+  Duplicate testcase content rows on re-upload &
+  \code{update.py} &
+  Replace \code{REPLACE INTO} with DELETE + INSERT. \\
+
+  19 &
+  Orphaned executable rows accumulating &
+  \code{update.py} &
+  Add cleanup query for unreferenced records. \\
+
+  20 &
+  Problem PDFs not downloadable from DOMjudge web interface &
+  \code{update.py} &
+  Insert PDF data into \code{problem\_statement\_content} table via \code{REPLACE INTO}. \\
+
+  \bottomrule
+\end{tabularx}
+\caption{Post-midpoint fixes for full functionality}
+\end{table}
+
+In total, the migration required resolving 6 infrastructure issues and 20 code-level incompatibilities across the pyjudge library and its problemtools integration.

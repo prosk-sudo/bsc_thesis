@@ -1,0 +1,144 @@
+\chapter{Testing} \label{cha:testing}
+
+This chapter describes the testing strategy used to verify that the migrated DOMtutor-v9 ecosystem functions correctly with DOMjudge v9. Testing focused on running the full workflows rather than writing unit tests for individual functions.
+
+\section{Testing Approach} \label{sec:testing:approach}
+
+\subsection{Integration Testing} \label{sec:testing:approach:why}
+
+The nature of the pyjudge library makes traditional unit testing impractical. Each pyjudge function executes raw SQL queries against a live MariaDB database, and the correctness of these queries depends on the exact database schema of the running DOMjudge version. Mocking the database would mean recreating the entire DOMjudge schema (including foreign key constraints, triggers, and auto-increment behaviour), and any difference between the mock and the real schema would make the tests unreliable. This is exactly the kind of gap between test and production that the migration needed to catch, not create.
+
+What matters is whether pyjudge's operations produce the correct observable state in the DOMjudge system: do the uploaded settings appear correctly in the web interface? Are teams, users, and affiliations created with the right attributes? Do problems display with the correct test cases and statement PDFs? Are submissions judged and given the expected verdicts? These are questions that only a full end-to-end test can answer, spanning pyjudge, the database, and the DOMjudge web interface.
+
+We therefore focus on end-to-end integration testing, which \citet{tsai2001e2e} characterise as testing that ``focuses exclusively from the end user's point of view''. We run each pyjudge workflow against a live DOMjudge v9 instance and verify the results through the DOMjudge web interface. This approach tests the full chain, from Python code through SQL queries to database state to web UI rendering, and catches exactly the kind of schema mismatches that the migration introduced.
+
+\subsection{Why Not Automated Testing} \label{sec:testing:approach:automation}
+
+Ideally, the web interface verification would be automated using a browser automation framework such as Selenium, which can programmatically navigate pages, check element content, and assert expected values. However, setting up a Selenium test suite for DOMjudge would require significant upfront effort: identifying the relevant pages and their HTML structure, handling authentication, and keeping the test selectors up to date as the DOMjudge UI changes between versions. Given that the primary goal was to complete the migration itself, there was not enough time to build this. Automated testing is listed as future work in Section~\ref{sec:conclusion:future}.
+
+Instead, we perform all verification manually through the DOMjudge jury and admin interfaces. While this is less repeatable than automated testing, it was sufficient for the scope of this migration and made it easy to spot and fix problems quickly.
+
+\section{Establishing the v7 Baseline} \label{sec:testing:baseline}
+
+Before beginning any v9 migration work, we set up the original DOMtutor from scratch on a clean Ubuntu machine to serve as a reference. This involved:
+
+\begin{enumerate}
+  \item Cloning all eight DOMtutor repositories.
+  \item Creating a Python virtual environment and installing problemtools and pyjudge in editable mode.
+  \item Building the problemtools C++ support tools (\code{checktestdata}, \code{default\_validator}).
+  \item Starting the v7 Docker Compose deployment (\code{docker compose up -d}).
+  \item Running the three upload commands in sequence:
+    \begin{itemize}
+      \item \code{dt\_judge\_upload settings}: completed successfully.
+      \item \code{dt\_judge\_upload users users.json}: completed successfully.
+      \item \code{dt\_judge\_upload contest contest.json {-}{-}force}: initially failed due to a \LaTeX{} incompatibility in the problemtools PDF generation (the \code{firamath-otf} package's \code{mathrm=sym} option was incompatible with the installed \TeX{} Live version). After removing the problematic option, the contest upload completed successfully.
+    \end{itemize}
+  \item Verifying that the DOMjudge v7 web interface showed the uploaded settings, users, problems, and contest with the correct scoreboard.
+  \item Submitting a test solution through the web interface and confirming it received the correct verdict.
+\end{enumerate}
+
+This baseline confirmed that the original DOMtutor tooling and sample data were functional, giving a working reference to compare against during the v9 migration.
+
+\section{Infrastructure Testing} \label{sec:testing:infrastructure}
+
+We start the v9 Docker Compose deployment alongside the running v7 instance and perform the following checks:
+
+\begin{itemize}
+  \item The MariaDB container (\code{domjudge\_mariadb\_v9}) starts successfully and accepts connections.
+  \item The DOMserver container (\code{domjudge\_v9}) sets up the database schema and makes the web interface available on its configured port.
+  \item The DOMjudge web interface is accessible and the initial admin password can be retrieved from the container logs.
+\end{itemize}
+
+Two infrastructure issues were encountered:
+
+\begin{enumerate}
+  \item \key{InnoDB snapshot isolation:} The DOMserver displayed a warning about InnoDB snapshot isolation being enabled, referencing a known issue (see Section~\ref{sec:design:tools:mariadb}). We resolve this by adding \code{{-}{-}innodb\_snapshot\_isolation=OFF} to the MariaDB service command.
+
+  \item \key{Cgroup v1 compatibility:} The Judgehost container failed during cgroup setup with ``cgroup support missing memory features in running kernel.'' The DOMjudge v7 Judgehost image expects cgroup v1, but the host machine (a Lenovo ThinkPad T14 Gen 5 AMD running Ubuntu 24.04 LTS) uses a kernel that does not support cgroup v1 at all. The solution was to run the entire v7 Docker environment inside a VirtualBox virtual machine running Ubuntu 22.04 LTS. Ubuntu 22.04 supports cgroup v1 but defaults to cgroup v2, so cgroup v1 was re-enabled inside the VM by adding \code{cgroup\_enable=memory swapaccount=1} and \code{systemd.unified\_cgroup\_hierarchy=0} to the GRUB kernel command line, running \code{update-grub} with \code{sudo} privilege, and rebooting the VM. After reboot, the Judgehost started successfully and registered with the DOMserver.
+\end{enumerate}
+
+\section{Workflow Testing} \label{sec:testing:workflows}
+
+With both v7 and v9 infrastructure running, we test each pyjudge workflow against the v9 instance using the same sample data, in dependency order: settings first, then users, then contests. Each workflow reveals schema mismatches that are fixed before moving on to the next.
+
+Because the debugging process involves many partial uploads that leave the database in a broken state, we use a custom reset command to clear all contest-related tables between test runs. The command runs a series of \code{TRUNCATE TABLE} statements (with foreign key checks temporarily disabled) against the MariaDB container, clearing the \code{submission}, \code{judging}, \code{judgetask}, \code{queuetask}, \code{contest}, \code{contestproblem}, and related tables. This gives a clean starting point for each attempt without needing a full database reset, which would also delete the settings and user data that have already been verified. The reset was invoked via \code{docker exec} against the MariaDB container:
+
+\begin{minted}{bash}
+  docker exec -i domjudge_mariadb_v9 \
+    mariadb -uroot -proot domjudge -e "
+      SET FOREIGN_KEY_CHECKS = 0;
+      TRUNCATE TABLE judging_run_output;
+      TRUNCATE TABLE judging_run;
+      TRUNCATE TABLE judgetask;
+      TRUNCATE TABLE queuetask;
+      TRUNCATE TABLE judging;
+      TRUNCATE TABLE submission_file;
+      TRUNCATE TABLE submission;
+      TRUNCATE TABLE contestproblem;
+      TRUNCATE TABLE contestteam;
+      TRUNCATE TABLE contestteamcategory;
+      TRUNCATE TABLE contest;
+      SET FOREIGN_KEY_CHECKS = 1;"
+\end{minted}
+
+\subsection{Settings Upload} \label{sec:testing:workflows:settings}
+
+Running \code{dt\_judge\_upload settings} against DOMjudge v9 reveals one schema mismatch (the executable storage restructuring described in Section~\ref{sec:impl:pyjudge:executable}). After fixing it, the upload completes. We verify the following in the DOMjudge web interface:
+
+\begin{itemize}
+  \item The configured programming languages (C, C++, Java, Python) appear in the Languages page with the correct compile and run scripts.
+  \item Team categories match the expected names and sort orders.
+  \item The executables page lists all compile, run, and compare scripts with their correct types.
+\end{itemize}
+
+\subsection{User and Team Management} \label{sec:testing:workflows:users}
+
+Running \code{dt\_judge\_upload users users.json} reveals one column rename (Section~\ref{sec:impl:pyjudge:renames}). After patching it, the upload completes. We verify:
+
+\begin{itemize}
+  \item User accounts appear in the Users page with the correct usernames and roles.
+  \item Team affiliations are created with the correct names and internal comments.
+  \item Teams are assigned to the correct categories and affiliations.
+  \item Running the upload a second time updates existing records rather than creating duplicates, confirming that pyjudge's use of \code{REPLACE INTO} and \code{ON DUPLICATE KEY UPDATE} works correctly.
+\end{itemize}
+
+\subsection{Contest Configuration} \label{sec:testing:workflows:contest}
+
+The contest upload (\code{dt\_judge\_upload contest contest.json {-}{-}force}) is by far the most error-prone workflow, producing 15 separate errors that have to be fixed one by one. Each run gets a little further before hitting the next error. The individual errors and their fixes are described in Chapter~\ref{cha:implementation} and listed chronologically in Appendix~\ref{chap:migrationlog}.
+
+After resolving all errors and three further fixes — required external identifiers on teams and categories (Section~\ref{sec:impl:pyjudge:externalid}), the new task-based judging pipeline (Section~\ref{sec:impl:pyjudge:judging}), and the testcase content primary key change (Section~\ref{sec:impl:pyjudge:testcase}) — the full workflow completes successfully. We verify the following in the web interface:
+
+\begin{itemize}
+  \item The contest appears in the Contests page with the correct name, start time, and duration.
+  \item The problem is listed under the contest with the correct short name, time limit, and downloadable PDF statement.
+  \item Test cases are visible in the problem detail page with the correct input/output data.
+  \item The scoreboard displays the expected teams and scores.
+  \item Both submissions appear in the Submissions page with a verdict of \vCorrect{\code{CORRECT}}, with all five test cases passing.
+  \item The Judgehost page confirms that the Judgehost has picked up and processed the submissions.
+\end{itemize}
+
+\section{Regression Testing} \label{sec:testing:regression}
+
+With both v7 and v9 running on the same host, we do regression testing by uploading the same sample data (instance configuration, users, problem repository, and contest definition) to both versions and comparing the results:
+
+\begin{itemize}
+  \item The same number of entities (teams, users, problems, test cases) are created in both versions.
+  \item Key field values (names, identifiers, time limits, problem statements) match.
+  \item Relationships (team-to-user, problem-to-contest, testcase-to-problem) are correctly established in both versions.
+\end{itemize}
+
+The only differences are those expected from the version change: auto-generated external IDs on records that previously did not have them, the new judging pipeline records (\code{judging}, \code{judgetask}, \code{judging\_run}, \code{queuetask}), and the problem statement content being moved to its own table. These are all internal details, meaning they are invisible to end users.
+
+\section{Limitations} \label{sec:testing:limitations}
+
+The testing approach has several limitations:
+
+\begin{itemize}
+  \item \key{Manual verification:} All testing was performed manually through the web interface. While this was sufficient for verifying the migration, it is not scalable. A browser automation framework such as Selenium could be used to script the verification checks described above, making them re-runnable for future upgrades. This is listed as future work in Section~\ref{sec:conclusion:future}. However, building a full Selenium suite just to verify a one-time migration would be too much; the manual checks were sufficient given the project's scope.
+
+  \item \key{Single-host deployment:} Testing was conducted on a single-host Docker Compose deployment. Production environments may involve Judgehosts on separate machines, which could introduce network-related failures not tested here.
+
+  \item \key{Limited scale:} Testing used the existing \code{script.py} from the documentation repository, which generates a fixed configuration: two users, two teams, one affiliation, and a single contest containing one problem (\code{helloworld}) with five test cases. Performance under heavy load (e.g., hundreds of concurrent submissions during a coursework deadline) was not evaluated.
+
+  \item \key{Production configuration untested:} The production Docker Compose file was not updated or tested. The local configuration changes (official images, MariaDB 11.8, InnoDB settings) would need to be applied and tested in the production template before a real production deployment.
+\end{itemize}
